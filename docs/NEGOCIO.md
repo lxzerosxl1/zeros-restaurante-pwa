@@ -55,7 +55,7 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 - `productos.lleva_descartable` (default true; false en bebidas) decide qué productos suman descartable.
 
 ## 6. Pantallas por rol (inicio)
-- **Mozo** → **Mesas** · **Cocina** → **Cocina** · **Caja** → **Caja** · admin → Inicio.
+- **Admin** → **Dashboard** · **Mozo** → **Mesas** · **Cocina** → **Cocina** · **Caja** → **Caja**.
 - Cocina: cards grandes por plato con destino (Mesa 5 / Llevar: Juan), cantidad, nota y minutos de espera
   (verde < 5 min, amarillo 5–9:59 min, rojo desde 10 min). Sonido al llegar platos nuevos (se puede apagar).
   Tras tocar "Listo" hay 5 s para **Deshacer**.
@@ -88,3 +88,27 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 - Mozo y caja marcan **Salió** (delivery) y **Entregado**. Delivery: botones para llamar, WhatsApp y ver la dirección en el mapa.
 - Es independiente del cobro: cada tarjeta muestra **Pagado** o **Por cobrar** (pago contra entrega).
 - Cocina distingue el tipo con una **franja de color** arriba de cada plato: **Mesa N** (primario), **Recojo en local** (secundario) y **Delivery** (info), con el nombre del cliente debajo.
+
+## 10. Gastos
+- Categorías configurables por el admin (por defecto: Mercado/insumos, Gas, Luz, Agua, Sueldos, Alquiler, Descartables, Mantenimiento, Otros).
+- Cada gasto: monto, categoría, detalle, proveedor, fecha y método (Efectivo / Yape-Plin).
+- **"Sale de la caja de hoy"** (solo con caja abierta): los gastos en **efectivo** marcados así se restan del efectivo esperado al cerrar.
+  Alquiler, sueldos, etc. pagados aparte se registran con el switch apagado.
+- Un gasto de una **caja ya cerrada** no se puede editar ni eliminar (no se altera el arqueo).
+- Pantalla Gastos: periodo (hoy, semana, mes, fechas), total, de caja vs aparte, resumen por categoría y lista por día.
+- Desde Caja hay un botón rápido **Gasto**.
+
+## 11. Dashboard y reportes (solo admin)
+- Periodos: hoy, últimos 7 días, mes en curso o fechas; cada indicador se compara con el periodo anterior de igual duración.
+- **Ventas** = pedidos cobrados (incluye fiado), por la fecha del pedido. **Ganancia** = ventas − gastos del periodo.
+- Pedidos, ticket promedio, menús vendidos, descartables cobrados y fiado pendiente (total actual).
+- Gráficos: ventas vs gastos por día, horas pico, métodos de pago, lo más vendido (marcando lo que salió en menú),
+  ventas por tipo de pedido, ventas por mozo y gastos por categoría.
+
+## 12. Plano del salón (Vue Flow)
+- Cada **zona** tiene su plano. Mesas con **forma** (cuadrada, redonda, rectangular) y **tamaño** (chica, mediana, grande).
+- **Elementos fijos** para orientarse: barra, cocina, caja, entrada, baños, pared, planta, texto.
+- **Admin** (Salón y mesas → Plano): arrastra mesas y elementos (se alinean a una cuadrícula de 10 px), cambia forma/tamaño,
+  agrega o quita elementos y pulsa **Guardar plano**. Las mesas nuevas aparecen acomodadas en cuadrícula hasta ubicarlas.
+- **Mozo y caja** (Mesas → botón Plano): ven el plano con el **estado en vivo** (mismos colores, total, minutos, 🔔 listos);
+  tocar una mesa abre su pedido. Zoom y desplazamiento, pero no pueden mover nada. La vista elegida se recuerda en el equipo.

@@ -104,7 +104,7 @@ export async function cerrarCaja(cajaId: string, usuarioId: string, declarado: n
 export async function resumenCaja(caja: Caja): Promise<ResumenCaja> {
   const [pagos, gastos, abonosRes] = await Promise.all([
     supabase.from('pagos').select('pedido_id, metodo, monto').eq('caja_id', caja.id),
-    supabase.from('gastos').select('monto').eq('caja_id', caja.id),
+    supabase.from('gastos').select('monto').eq('caja_id', caja.id).eq('metodo', 'efectivo'),
     supabase.from('abonos_fiado').select('metodo, monto').eq('caja_id', caja.id),
   ])
   const abs: { metodo: MetodoPago; monto: number }[] = ok(abonosRes) ?? []

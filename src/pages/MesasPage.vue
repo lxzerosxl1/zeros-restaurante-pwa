@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
-import { listarMesas, listarZonas, type Mesa, type Zona } from '@/services/salon'
+import { listarElementos, listarMesasPlano, listarZonas, type ElementoSalon, type Mesa, type Zona } from '@/services/salon'
+import PlanoSalon from '@/components/plano/PlanoSalon.vue'
 import { contarListos, listarPedidosAbiertos, type Pedido } from '@/services/pedidos'
 import { soles } from '@/utils/formato'
 
@@ -14,9 +15,17 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const zonas = ref<Zona[]>([])
 const mesas = ref<Mesa[]>([])
+const elementos = ref<ElementoSalon[]>([])
 const pedidos = ref<Pedido[]>([])
 const listos = ref<Record<string, number>>({})
 const zonaSel = ref<string>('todas')
+
+// Vista: cuadrícula de cards o plano del salón (se recuerda en este equipo)
+const vista = ref<'cuadricula' | 'plano'>(localStorage.getItem('rj-vista-mesas') === 'plano' ? 'plano' : 'cuadricula')
+watch(vista, v => {
+  localStorage.setItem('rj-vista-mesas', v)
+  if (v === 'plano' && zonaSel.value === 'todas' && zonas.value.length) zonaSel.value = zonas.value[0]!.id
+})
 const cargando = ref(false)
 const error = ref('')
 
@@ -24,10 +33,11 @@ async function cargar() {
   if (!negocioId.value) return
   cargando.value = true
   try {
-    ;[zonas.value, mesas.value, pedidos.value, listos.value] = await Promise.all([
-      listarZonas(negocioId.value), listarMesas(negocioId.value),
-      listarPedidosAbiertos(negocioId.value), contarListos(negocioId.value),
+    ;[zonas.value, mesas.value, pedidos.value, listos.value, elementos.value] = await Promise.all([
+      listarZonas(negocioId.value), listarMesasPlano(negocioId.value),
+      listarPedidosAbiertos(negocioId.value), contarListos(negocioId.value), listarElementos(negocioId.value),
     ])
+    if (vista.value === 'plano' && zonaSel.value === 'todas' && zonas.value.length) zonaSel.value = zonas.value[0]!.id
     error.value = ''
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo cargar'
@@ -63,6 +73,13 @@ const estilo: Record<Mesa['estado'], { color: string; texto: string; variante: '
   por_cobrar: { color: 'info', texto: 'Por cobrar', variante: 'tonal' },
 }
 
+/** Datos en vivo de cada mesa para el plano. */
+const infoPlano = computed(() => {
+  const r: Record<string, { total: number; minutos: string; listos: number }> = {}
+  for (const [mesaId, p] of Object.entries(pedidoDeMesa.value)) r[mesaId] = { total: p.total, minutos: minutos(p.created_at), listos: listos.value[p.id] ?? 0 }
+  return r
+})
+
 const abrirMesa = (m: Mesa) => router.push({ path: '/pedido', query: { mesa: m.id } })
 const abrirPedido = (p: Pedido) => router.push({ path: '/pedido', query: { id: p.id } })
 const nuevoParaLlevar = (tipo: 'para_llevar' | 'delivery') => router.push({ path: '/pedido', query: { tipo } })
@@ -77,6 +94,10 @@ const nuevoParaLlevar = (tipo: 'para_llevar' | 'delivery') => router.push({ path
     <VCard class="mb-4">
       <VCardItem title="Mesas">
         <template #append>
+          <VBtnToggle v-model="vista" mandatory density="compact" variant="outlined" divided color="primary" class="me-2">
+            <VBtn value="cuadricula" icon="layout-grid" title="Cuadrícula" />
+            <VBtn value="plano" icon="map" title="Plano del salón" />
+          </VBtnToggle>
           <VMenu location="bottom end">
             <template #activator="{ props: p }">
               <VBtn v-bind="p" prepend-icon="shopping-bag" append-icon="chevron-down">Para llevar</VBtn>
@@ -89,12 +110,19 @@ const nuevoParaLlevar = (tipo: 'para_llevar' | 'delivery') => router.push({ path
         </template>
       </VCardItem>
       <VTabs v-if="zonas.length" v-model="zonaSel" color="primary" show-arrows class="px-4">
-        <VTab value="todas">Todas</VTab>
+        <VTab v-if="vista === 'cuadricula'" value="todas">Todas</VTab>
         <VTab v-for="z in zonas" :key="z.id" :value="z.id">{{ z.nombre }}</VTab>
       </VTabs>
       <VProgressLinear v-if="cargando && !mesas.length" indeterminate color="primary" />
 
-      <VCardText>
+      <VCardText v-if="vista === 'plano'">
+        <PlanoSalon
+          :negocio-id="negocioId" :zona-id="zonaSel === 'todas' ? null : zonaSel" :mesas="mesas" :elementos="elementos"
+          :info="infoPlano" @abrir="abrirMesa"
+        />
+      </VCardText>
+
+      <VCardText v-else>
         <VRow density="compact">
           <VCol v-for="m in mesasVisibles" :key="m.id" cols="6" sm="4" md="3" lg="2">
             <VCard

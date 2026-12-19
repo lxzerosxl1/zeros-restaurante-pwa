@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { integerValidator, requiredValidator } from '@zeros/ui'
 import { useSession } from '@/composables/useSession'
 import {
-  darDeBajaMesa, eliminarZona, guardarMesas, guardarZona, listarMesas, listarZonas,
-  type Mesa, type MesaInput, type Zona,
+  darDeBajaMesa, eliminarZona, guardarMesas, guardarZona, listarElementos, listarMesasPlano, listarZonas,
+  type ElementoSalon, type Mesa, type MesaInput, type Zona,
 } from '@/services/salon'
+import PlanoSalon from '@/components/plano/PlanoSalon.vue'
 
 /** Configuración del salón (solo admin): zonas y mesas. El estado de las mesas lo maneja el mozo. */
 const { negocioActual } = useSession()
@@ -13,6 +14,8 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const zonas = ref<Zona[]>([])
 const mesas = ref<Mesa[]>([])
+const elementos = ref<ElementoSalon[]>([])
+const vista = ref<'mesas' | 'plano'>('mesas')
 const zonaSel = ref<string>('todas')
 const cargando = ref(false)
 const guardando = ref(false)
@@ -24,7 +27,9 @@ async function cargar() {
   if (!negocioId.value) return
   cargando.value = true
   try {
-    ;[zonas.value, mesas.value] = await Promise.all([listarZonas(negocioId.value), listarMesas(negocioId.value)])
+    ;[zonas.value, mesas.value, elementos.value] = await Promise.all([
+      listarZonas(negocioId.value), listarMesasPlano(negocioId.value), listarElementos(negocioId.value),
+    ])
   } catch (e) {
     avisar(msg(e, 'No se pudo cargar el salón'), 'error')
   } finally {
@@ -38,6 +43,10 @@ const mesasVisibles = computed<Mesa[]>(() =>
 const nombreZona = (id: string | null): string => zonas.value.find(z => z.id === id)?.nombre ?? 'Sin zona'
 const zonaActual = computed<Zona | null>(() => zonas.value.find(z => z.id === zonaSel.value) ?? null)
 const haySinZona = computed<boolean>(() => mesas.value.some(m => !m.zona_id))
+/** El plano es por zona: "Todas" muestra la primera zona. */
+const zonaPlano = computed<string | null>(() =>
+  zonaSel.value === 'sin' ? null : zonaSel.value === 'todas' ? zonas.value[0]?.id ?? null : zonaSel.value)
+watch(vista, v => { if (v === 'plano' && zonaSel.value === 'todas' && zonas.value.length) zonaSel.value = zonas.value[0]!.id })
 
 const estadoMesa: Record<Mesa['estado'], { color: string; texto: string }> = {
   libre: { color: 'success', texto: 'Libre' },
@@ -161,6 +170,10 @@ async function crearVarias() {
   <VCard v-else title="Salón" subtitle="Zonas y mesas del local">
     <template #append>
       <div class="d-flex flex-wrap ga-2">
+        <VBtnToggle v-model="vista" mandatory density="comfortable" variant="outlined" divided color="primary">
+          <VBtn value="mesas" prepend-icon="layout-grid">Mesas</VBtn>
+          <VBtn value="plano" prepend-icon="pencil-ruler">Plano</VBtn>
+        </VBtnToggle>
         <VBtn variant="tonal" color="secondary" prepend-icon="map-pin-plus" @click="nuevaZona">Zona</VBtn>
         <VBtn variant="tonal" prepend-icon="copy-plus" @click="abrirVarias">Varias mesas</VBtn>
         <VBtn prepend-icon="plus" @click="nuevaMesa">Mesa</VBtn>
@@ -168,14 +181,21 @@ async function crearVarias() {
     </template>
 
     <VTabs v-model="zonaSel" color="primary" show-arrows class="px-4">
-      <VTab value="todas">Todas ({{ mesas.length }})</VTab>
+      <VTab v-if="vista === 'mesas' || !zonas.length" value="todas">Todas ({{ mesas.length }})</VTab>
       <VTab v-for="z in zonas" :key="z.id" :value="z.id">{{ z.nombre }}</VTab>
       <VTab v-if="haySinZona && zonas.length" value="sin">Sin zona</VTab>
     </VTabs>
     <VDivider />
     <VProgressLinear v-if="cargando" indeterminate color="primary" />
 
-    <VCardText>
+    <VCardText v-if="vista === 'plano'">
+      <PlanoSalon
+        :negocio-id="negocioId" :zona-id="zonaPlano" :mesas="mesas" :elementos="elementos" editable
+        @guardado="avisar('Plano guardado'); cargar()"
+      />
+    </VCardText>
+
+    <VCardText v-else>
       <div v-if="zonaActual" class="d-flex justify-end ga-2 mb-3">
         <VBtn size="small" variant="text" prepend-icon="pencil" @click="editarZona(zonaActual)">Editar zona</VBtn>
         <VBtn size="small" variant="text" color="error" prepend-icon="trash" @click="confirmarZona = true">Eliminar zona</VBtn>

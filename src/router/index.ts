@@ -11,11 +11,13 @@ import { useSession } from '@/composables/useSession'
  */
 const routes: RouteRecordRaw[] = [
   { path: '/', component: () => import('@/pages/HomePage.vue'), meta: { title: 'Inicio' } },
+  { path: '/dashboard', component: () => import('@/pages/DashboardPage.vue'), meta: { title: 'Dashboard', ability: { action: 'read', subject: 'Reportes' } } },
   { path: '/mesas', component: () => import('@/pages/MesasPage.vue'), meta: { title: 'Mesas', nivel: 1, ability: { action: 'read', subject: 'Mesas' } } },
   { path: '/pedido', component: () => import('@/pages/PedidoPage.vue'), meta: { title: 'Pedido', nivel: 2, ability: { action: 'manage', subject: 'Pedidos' } } },
   { path: '/despacho', component: () => import('@/pages/DespachoPage.vue'), meta: { title: 'Despacho', ability: { action: 'manage', subject: 'Despacho' } } },
   { path: '/cocina', component: () => import('@/pages/CocinaPage.vue'), meta: { title: 'Cocina', ability: { action: 'manage', subject: 'Cocina' } } },
   { path: '/caja', component: () => import('@/pages/CajaPage.vue'), meta: { title: 'Caja', ability: { action: 'manage', subject: 'Caja' } } },
+  { path: '/gastos', component: () => import('@/pages/GastosPage.vue'), meta: { title: 'Gastos', ability: { action: 'manage', subject: 'Gastos' } } },
   { path: '/carta', component: () => import('@/pages/CartaPage.vue'), meta: { title: 'Carta', ability: { action: 'read', subject: 'Carta' } } },
   { path: '/negocio', component: () => import('@/pages/NegocioPage.vue'), meta: { title: 'Negocio y usuarios', ability: { action: 'manage', subject: 'Negocio' } } },
   { path: '/salon', component: () => import('@/pages/SalonPage.vue'), meta: { title: 'Salón', ability: { action: 'manage', subject: 'Salon' } } },
@@ -39,7 +41,7 @@ router.beforeEach(async to => {
   if (to.path === '/login' && isLoggedIn.value) return '/'
   // Cada rol arranca en su pantalla de trabajo
   if (to.path === '/' && isLoggedIn.value) {
-    const inicio: Partial<Record<string, string>> = { mozo: '/mesas', cocina: '/cocina', caja: '/caja' }
+    const inicio: Partial<Record<string, string>> = { admin: '/dashboard', mozo: '/mesas', cocina: '/cocina', caja: '/caja' }
     if (inicio[rol.value]) return inicio[rol.value]
   }
   const rule = to.meta.ability

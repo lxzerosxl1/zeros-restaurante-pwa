@@ -13,6 +13,8 @@ import {
 import { imprimirTicket, textoTicket } from '@/utils/ticket'
 import { soles } from '@/utils/formato'
 import CobroDialog from '@/components/CobroDialog.vue'
+import GastoDialog from '@/components/GastoDialog.vue'
+import { listarCategoriasGasto, type CategoriaGasto } from '@/services/gastos'
 
 /** Caja: abrir turno, cobrar pedidos (las mesas "por cobrar" primero), reimprimir y cerrar con arqueo. */
 const { negocioActual, user } = useSession()
@@ -87,6 +89,14 @@ async function reimprimir(p: PedidoCaja) {
     const [items, pagos] = await Promise.all([listarItems(p.id), listarPagos(p.id)])
     imprimirTicket(textoTicket(negocio.value, p, items, pagos))
   } catch (e) { avisar(msg(e, 'No se pudo imprimir'), 'error') }
+}
+
+// ---------- Gasto rápido desde caja ----------
+const dialogGasto = ref(false)
+const categoriasGasto = ref<CategoriaGasto[]>([])
+async function nuevoGasto() {
+  try { categoriasGasto.value = await listarCategoriasGasto(negocioId.value) } catch { /* se muestra vacío */ }
+  dialogGasto.value = true
 }
 
 // ---------- Fiados ----------
@@ -186,7 +196,10 @@ async function cerrar() {
         <VCol cols="6" md="3">
           <VCard><VCardText>
             <div class="text-caption">Abierta desde {{ hora(caja.abierta_en) }}</div>
-            <VBtn size="small" color="error" variant="tonal" prepend-icon="lock" class="mt-1" @click="abrirCierre">Cerrar caja</VBtn>
+            <div class="d-flex flex-wrap ga-2 mt-1">
+              <VBtn size="small" variant="tonal" prepend-icon="trending-down" @click="nuevoGasto">Gasto</VBtn>
+              <VBtn size="small" color="error" variant="tonal" prepend-icon="lock" @click="abrirCierre">Cerrar caja</VBtn>
+            </div>
           </VCardText></VCard>
         </VCol>
       </VRow>
@@ -259,6 +272,11 @@ async function cerrar() {
     </template>
   </template>
 
+  <GastoDialog
+    v-model="dialogGasto" :negocio-id="negocioId" :categorias="categoriasGasto" :caja-id="caja?.id ?? null"
+    @guardado="m => { avisar(m); cargar() }"
+  />
+
   <CobroDialog v-model="dialogCobro" :pedido="pedidoSel" :negocio="negocio" :caja-abierta="!!caja" @cambio="cargar" />
 
   <!-- Cierre de caja -->
@@ -271,7 +289,7 @@ async function cerrar() {
       <VListItem title="Cobro de fiados (efectivo)" prepend-icon="hand-coins" class="px-0">
         <template #append>+ {{ soles(resumen?.abonosEfectivo ?? 0) }}</template>
       </VListItem>
-      <VListItem title="Gastos pagados de caja" prepend-icon="minus" class="px-0">
+      <VListItem title="Gastos pagados en efectivo de la caja" prepend-icon="minus" class="px-0">
         <template #append>− {{ soles(resumen?.gastosEfectivo ?? 0) }}</template>
       </VListItem>
     </VList>
