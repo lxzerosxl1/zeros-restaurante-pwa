@@ -1,0 +1,90 @@
+# Reglas del negocio · Restaurante José
+
+Documento vivo: describe **cómo trabaja el restaurante**. Toda interfaz nueva debe respetarlo.
+Si algo cambia en el negocio, se actualiza aquí primero.
+
+## 1. Carta
+- Productos agrupados en **categorías** (Entradas, Sopas, Segundos, Bebidas…).
+- Admin crea/edita. Admin, cocina y caja pueden marcar un producto **Agotado**.
+- Los productos de la carta se pueden vender **sueltos** en su categoría (también los del menú).
+
+## 2. Menú (plato fuerte)
+- **Menú = 1 Entrada o Sopa + 1 Segundo**. Precio **fijo: S/ 11.00** (configurable por negocio).
+- Cada producto tiene un **tipo para menú**: `entrada` (entrada o sopa), `segundo` o ninguno.
+- **Menú del día:** las entradas y segundos cambian a diario. Temprano, el **admin activa** los productos
+  que forman el menú de hoy. Solo esos aparecen en la categoría Menú.
+- El **refresco** viene incluido y **no se registra** en el sistema (el mozo lo entrega).
+  Bebidas aparte (p. ej. chicha 1 L) se piden en la categoría Bebidas.
+- **Para llevar / recojo en local / delivery:** cada **menú** y cada **plato a la carta** va en descartable y cuesta
+  **S/ 1 más por unidad**. Se agrega **automáticamente** un ítem aparte en el pedido:
+  **"Descartable para llevar" — S/ 1.00** × (menús + platos). Las **bebidas no** pagan descartable.
+  En mesa (comer en local) no se cobra.
+
+## 3. Interfaz del mozo (toma de pedido)
+- Todo en **cards**: primero **categorías**, al entrar, sus **productos**. Un toque agrega el producto.
+- Ejemplo: Bebidas → Gaseosa Inka Cola.
+- La categoría **Menú** se muestra como una card más, pero dentro tiene **2 secciones**:
+  1. **Entradas / Sopas** del menú de hoy.
+  2. **Segundos** del menú de hoy.
+- Cada plato del menú lleva **su propia nota** (una para la entrada, otra para el segundo).
+- Solo se puede **agregar el menú** si eligió **exactamente 1 entrada/sopa y 1 segundo**; si no, el botón queda deshabilitado.
+- El mozo envía el pedido y llega a cocina **en tiempo real**.
+- La barra **"N por enviar · S/ total"** queda **fija abajo** de la pantalla.
+- Botón **Para llevar** con 2 opciones:
+  - **Recojo en local**: pide el nombre del cliente.
+  - **Delivery**: pide nombre, **teléfono**, **dirección** y referencia (salen en el ticket).
+  Ambos cobran descartable.
+
+## 4. Cocina
+- Cada producto se prepara y sale **listo para entregar**.
+- Un menú llega **desglosado**: 1 entrada + 1 segundo, como platos separados.
+- Pantalla **ordenada por llegada** (el más antiguo primero), pensada para mirarse, no para manipularse.
+- **Única interacción:** 1 toque en el plato cuando sale → pasa a **Listo**
+  (para llevar a la mesa, alistar para delivery o para recojo en local).
+
+## 5. Comprobantes
+- Por ahora **solo ticket** interno (sin boleta/factura electrónica).
+
+## Modelo técnico acordado (resumen)
+- `negocios.precio_menu` (default 11.00) · `negocios.precio_descartable` (default 1.00).
+- `productos.tipo_menu`: `entrada` | `segundo` | null · `productos.menu_fecha`: fecha en que está en el menú
+  (está en el menú de hoy si `menu_fecha = hoy`; así se reinicia solo cada día).
+- En `pedido_items`, el menú se guarda como un ítem **"Menú" (S/ 11)** con 2 **ítems hijos** (`item_padre_id`)
+  a precio 0: la entrada y el segundo. **Cocina ve los hijos**; caja cobra el ítem padre.
+- El descartable es un ítem con `es_descartable = true` (no va a cocina).
+- `productos.lleva_descartable` (default true; false en bebidas) decide qué productos suman descartable.
+
+## 6. Pantallas por rol (inicio)
+- **Mozo** → **Mesas** · **Cocina** → **Cocina** · **Caja** → **Caja** · admin → Inicio.
+- Cocina: cards grandes por plato con destino (Mesa 5 / Llevar: Juan), cantidad, nota y minutos de espera
+  (verde < 5 min, amarillo 5–9:59 min, rojo desde 10 min). Sonido al llegar platos nuevos (se puede apagar).
+  Tras tocar "Listo" hay 5 s para **Deshacer**.
+
+## 7. Caja
+- Se trabaja por **turno**: abrir caja con efectivo inicial → cobrar → cerrar con arqueo (efectivo contado vs esperado).
+- Sin caja abierta **no se cobra**.
+- Pago **mixto**: **Efectivo**, **Yape / Plin** (un solo método) o **Fiado**; deben sumar el total exacto. En efectivo se calcula el **vuelto**.
+- **Fiado:** se elige o escribe el cliente que queda debiendo. Caja → pestaña **Fiados** muestra cuánto debe cada uno y el
+  pendiente total; ahí se registra cuando paga (todo o parte). El cierre de caja lista los fiados pendientes.
+  El fiado **no** suma al efectivo esperado; el pago de una deuda en efectivo **sí**.
+- La vista de cobro es tipo **boleta simple**: cantidad, producto y subtotal (sin notas ni detalle del menú).
+- Las mesas que **pidieron la cuenta** aparecen primero. Al cobrar, la mesa queda **libre**.
+- Caja/admin pueden **anular ítems** antes de cobrar (un menú se anula con su entrada y segundo; el descartable se recalcula solo).
+- **Ticket interno de 80 mm** (se imprime al cobrar, se puede reimprimir).
+- Efectivo esperado = inicial + cobros en efectivo + deudas cobradas en efectivo − gastos pagados de caja.
+- "Imprimir ticket al cobrar" viene **apagado** por defecto.
+
+## 8. Negocio y usuarios (solo admin)
+- **Datos y precios:** nombre, RUC, dirección y teléfono (salen en el ticket), precio del menú y del descartable.
+- **Usuarios:** el admin crea cuentas (nombre, correo, contraseña, rol), cambia el rol, la contraseña o el nombre,
+  y desactiva a quien ya no trabaja (no se borra: sus pedidos quedan registrados).
+- Si el correo ya tiene cuenta (p. ej. trabaja en otro negocio), solo se agrega a este negocio con el rol elegido.
+- Un negocio **nunca** se queda sin administrador activo. El admin no puede cambiar su propio rol.
+- **Nuevo negocio:** el admin crea otro negocio y queda como su administrador (multi-negocio).
+
+## 9. Despacho (recojo en local y delivery)
+- Flujo: **En cocina → Listo para entregar → En camino** (solo delivery) **→ Entregado**.
+- Pasa a **Listo** solo, cuando cocina marca listos todos sus platos (si se agregan platos, vuelve a En cocina).
+- Mozo y caja marcan **Salió** (delivery) y **Entregado**. Delivery: botones para llamar, WhatsApp y ver la dirección en el mapa.
+- Es independiente del cobro: cada tarjeta muestra **Pagado** o **Por cobrar** (pago contra entrega).
+- Cocina distingue el tipo con una **franja de color** arriba de cada plato: **Mesa N** (primario), **Recojo en local** (secundario) y **Delivery** (info), con el nombre del cliente debajo.

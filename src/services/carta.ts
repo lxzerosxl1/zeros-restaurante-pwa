@@ -1,0 +1,116 @@
+import { supabase } from './supabase'
+
+/** Carta del negocio: categorías, productos y menú del día. */
+export type TipoMenu = 'entrada' | 'segundo'
+
+export const tiposMenu: { title: string; value: TipoMenu }[] = [
+  { title: 'Entrada o sopa', value: 'entrada' },
+  { title: 'Segundo', value: 'segundo' },
+]
+
+export interface Categoria {
+  id: string
+  negocio_id: string
+  nombre: string
+  orden: number
+  activo: boolean
+}
+
+export interface Producto {
+  id: string
+  negocio_id: string
+  categoria_id: string | null
+  nombre: string
+  descripcion: string | null
+  precio: number
+  imagen_url: string | null
+  disponible: boolean
+  activo: boolean
+  tipo_menu: TipoMenu | null
+  menu_fecha: string | null
+  /** Suma S/ 1 de descartable si es para llevar (false en bebidas). */
+  lleva_descartable: boolean
+}
+
+export interface CategoriaInput {
+  id?: string
+  nombre: string
+  orden: number
+}
+
+export interface ProductoInput {
+  id?: string
+  categoria_id: string | null
+  nombre: string
+  descripcion: string | null
+  precio: number
+  imagen_url: string | null
+  disponible: boolean
+  tipo_menu: TipoMenu | null
+  lleva_descartable: boolean
+}
+
+/** Lanza el error de Supabase como Error normal (para mostrarlo en la interfaz). */
+function ok<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data
+}
+
+// ---------- Categorías ----------
+export async function listarCategorias(negocioId: string): Promise<Categoria[]> {
+  return ok(await supabase.from('categorias').select('*')
+    .eq('negocio_id', negocioId).eq('activo', true)
+    .order('orden').order('nombre')) ?? []
+}
+
+export async function guardarCategoria(negocioId: string, { id, ...datos }: CategoriaInput): Promise<void> {
+  if (id) ok(await supabase.from('categorias').update(datos).eq('id', id))
+  else ok(await supabase.from('categorias').insert({ ...datos, negocio_id: negocioId }))
+}
+
+/** Borra la categoría; sus productos quedan "Sin categoría". */
+export async function eliminarCategoria(id: string): Promise<void> {
+  ok(await supabase.from('categorias').delete().eq('id', id))
+}
+
+// ---------- Productos ----------
+export async function listarProductos(negocioId: string): Promise<Producto[]> {
+  const data: Producto[] = ok(await supabase.from('productos').select('*')
+    .eq('negocio_id', negocioId).eq('activo', true)
+    .order('nombre')) ?? []
+  return data.map(p => ({ ...p, precio: Number(p.precio) }))
+}
+
+export async function guardarProducto(negocioId: string, { id, ...datos }: ProductoInput): Promise<void> {
+  if (id) ok(await supabase.from('productos').update(datos).eq('id', id))
+  else ok(await supabase.from('productos').insert({ ...datos, negocio_id: negocioId }))
+}
+
+/** Baja lógica: los pedidos antiguos siguen mostrando el producto. */
+export async function darDeBajaProducto(id: string): Promise<void> {
+  ok(await supabase.from('productos').update({ activo: false }).eq('id', id))
+}
+
+export async function cambiarDisponible(id: string, disponible: boolean): Promise<void> {
+  ok(await supabase.from('productos').update({ disponible }).eq('id', id))
+}
+
+/** Sube la foto al bucket "productos" (carpeta = negocio) y devuelve su URL pública. */
+export async function subirImagenProducto(negocioId: string, file: File): Promise<string> {
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const path = `${negocioId}/${crypto.randomUUID()}.${ext}`
+  ok(await supabase.storage.from('productos').upload(path, file, { contentType: file.type }))
+  return supabase.storage.from('productos').getPublicUrl(path).data.publicUrl
+}
+
+// ---------- Menú del día ----------
+/**
+ * Deja en el menú de hoy exactamente los productos indicados:
+ * a esos les pone menu_fecha = hoy y a los demás que estaban hoy se lo quita.
+ */
+export async function guardarMenuHoy(negocioId: string, ids: string[], hoy: string): Promise<void> {
+  let quitar = supabase.from('productos').update({ menu_fecha: null }).eq('negocio_id', negocioId).eq('menu_fecha', hoy)
+  if (ids.length) quitar = quitar.not('id', 'in', `(${ids.join(',')})`)
+  ok(await quitar)
+  if (ids.length) ok(await supabase.from('productos').update({ menu_fecha: hoy }).in('id', ids))
+}

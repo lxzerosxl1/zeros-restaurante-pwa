@@ -5,8 +5,8 @@ import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Nombre y colores de la app instalable: cámbialos por los de tu proyecto
-const APP_NAME = 'Zeros Starter'
-const APP_SHORT_NAME = 'Zeros'
+const APP_NAME = 'Restaurante José'
+const APP_SHORT_NAME = 'R. José'
 const THEME_COLOR = '#3D7BFD'
 
 export default defineConfig({
@@ -19,7 +19,7 @@ export default defineConfig({
       manifest: {
         name: APP_NAME,
         short_name: APP_SHORT_NAME,
-        description: 'Aplicación construida con Zeros',
+        description: 'Pedidos, cocina y caja de Restaurante José',
         lang: 'es',
         start_url: '/',
         display: 'standalone',

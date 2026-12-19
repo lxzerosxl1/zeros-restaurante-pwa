@@ -3,6 +3,9 @@
 Este proyecto usa **Zeros** (`@zeros/ui`), un framework propio sobre **Vue 3 + Vuetify 4 + TypeScript**.
 Sigue estas reglas al escribir código aquí.
 
+> **Antes de crear o cambiar pantallas, lee [`docs/NEGOCIO.md`](docs/NEGOCIO.md)**: reglas del restaurante
+> (Menú = entrada + segundo, flujo del mozo en cards, pantalla de cocina de un solo toque).
+
 ## Reglas
 - **Usa los componentes de Zeros** antes que crear los tuyos: `ZCard`, `ZTextField`, `ZSelect`, `ZAutocomplete`,
   `ZTextarea`, `ZCheckbox`, `ZSwitch`, `ZDateTimePicker`, `ZDialog`, `ZStepper`, `ZChart`, `ZAlert`, `ZAvatar`,
@@ -10,6 +13,9 @@ Sigue estas reglas al escribir código aquí.
 - Los componentes de **Vuetify** (`VBtn`, `VCard`, `VRow`, `VCol`, `VDataTable`, `VList`…) también están disponibles sin importarlos.
 - **Íconos: solo Lucide**, por nombre en kebab-case: `<VIcon icon="truck" />`, `prepend-icon="plus"`. No uses mdi.
   Lista completa: https://lucide.dev/icons
+  Ojo: Zeros usa `@lucide/vue` 1.x, que **renombró** algunos íconos. Verifica que exista
+  `node_modules/.pnpm/@lucide+vue@*/node_modules/@lucide/vue/dist/esm/icons/<nombre>.mjs`.
+  Ejemplos: `trash` (no trash-2), `motorbike` (no bike), `triangle-exclamation-point` (no triangle-alert).
 - **Textos de la interfaz en español.**
 - Colores siempre del tema (`color="primary"`, `success`, `warning`, `error`, `info`, `secondary`), nunca hex sueltos.
 - Validación de formularios con los validadores de Zeros:

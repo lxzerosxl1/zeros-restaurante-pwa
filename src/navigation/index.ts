@@ -8,6 +8,13 @@ import type { ZNavItem } from '@zeros/ui'
  */
 export const navItems: ZNavItem[] = [
   { title: 'Inicio', icon: 'house', to: '/' },
-  // { heading: 'Módulos', icon: 'layout-grid' },
-  // { title: 'Clientes', icon: 'users', to: '/clientes' },
+  { heading: 'Restaurante', icon: 'utensils' },
+  { title: 'Mesas', icon: 'layout-grid', to: '/mesas', ability: { action: 'read', subject: 'Mesas' } },
+  { title: 'Despacho', icon: 'motorbike', to: '/despacho', ability: { action: 'manage', subject: 'Despacho' } },
+  { title: 'Cocina', icon: 'chef-hat', to: '/cocina', ability: { action: 'manage', subject: 'Cocina' } },
+  { title: 'Caja', icon: 'wallet', to: '/caja', ability: { action: 'manage', subject: 'Caja' } },
+  { title: 'Carta', icon: 'book-open', to: '/carta', ability: { action: 'read', subject: 'Carta' } },
+  { heading: 'Configuración', icon: 'settings' },
+  { title: 'Negocio y usuarios', icon: 'store', to: '/negocio', ability: { action: 'manage', subject: 'Negocio' } },
+  { title: 'Salón y mesas', icon: 'armchair', to: '/salon', ability: { action: 'manage', subject: 'Salon' } },
 ]

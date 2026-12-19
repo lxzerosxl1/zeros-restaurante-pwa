@@ -1,5 +1,5 @@
 {
-  "name": "zeros-starter",
+  "name": "restaurante-jose",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,6 +10,7 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@zeros/ui": "npm:@lxzerosxl1/zeros-ui@^0.1.0",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1",
