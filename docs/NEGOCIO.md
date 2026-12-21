@@ -112,3 +112,47 @@ Si algo cambia en el negocio, se actualiza aquí primero.
   agrega o quita elementos y pulsa **Guardar plano**. Las mesas nuevas aparecen acomodadas en cuadrícula hasta ubicarlas.
 - **Mozo y caja** (Mesas → botón Plano): ven el plano con el **estado en vivo** (mismos colores, total, minutos, 🔔 listos);
   tocar una mesa abre su pedido. Zoom y desplazamiento, pero no pueden mover nada. La vista elegida se recuerda en el equipo.
+
+## 13. Reportes (solo admin) — menú desplegable Reportes ▸ Ventas / Gastos
+
+### Ventas
+- Filtros: Hoy, Ayer, Esta semana, Este mes, Mes anterior o fechas; tipo de pedido (Mesa, Recojo, Delivery); método (Efectivo, Yape, Fiado).
+- Resumen: total vendido, en efectivo, en Yape y lo que quedó fiado; cruce tipo × método.
+- **Dinero recibido** = ventas cobradas + deudas de fiado cobradas en el periodo (efectivo y Yape por separado).
+- Detalle por pedido (fecha, hora, N°, tipo, mesa/cliente, mozo, total y desglose de pago).
+- Exporta a **Excel** (hojas Resumen, Ventas con filtros y totales, Cobros de fiado) y **PDF** (A4 horizontal con número de página).
+- La fecha de la venta es la del pedido. Rango máximo: un año.
+
+### Gastos
+- Distinto de la pantalla **Gastos** (registro diario de caja/admin): aquí se **analiza y exporta**.
+- Filtros: periodo, categorías (varias), método (Efectivo/Yape), origen (De caja / Pagado aparte), búsqueda por proveedor o detalle.
+- Resumen: total, de caja, aparte, promedio por día; por categoría (con %) y por proveedor; detalle.
+- Exporta a **Excel** (Resumen + Gastos con filtros y total) y **PDF** (A4 vertical).
+
+## 14. Carga y conexión (experiencia en el celular)
+- **Barra de carga** fina arriba cuando una página o datos tardan más de 150 ms.
+- **Al volver a la app** tras 30 s o más (pantalla bloqueada, otra app): renueva la sesión y reconecta el tiempo real
+  antes de que el usuario toque algo; luego recarga los datos de la pantalla una sola vez.
+- **Aviso de conexión** (abajo, centrado): Sin internet · Servidor sin respuesta · Conexión lenta (5 s) ·
+  Reconectando en vivo · Conexión restablecida.
+- Las **lecturas** se reintentan una vez; las **escrituras** (pedidos, cobros) nunca se repiten solas para no duplicar.
+  Tiempo máximo por petición: 15 s.
+- Tras iniciar sesión se **precargan** en segundo plano las pantallas del rol → cambiar de página es instantáneo.
+- Si se publicó una versión nueva y falta el archivo de una página, la app recarga esa ruta sola.
+
+## 15. Personal y roles en la operación actual
+- **Mozo-cajero** (rol **Caja**, celular): entra a **Mesas**; toma pedidos de mesa, recojo y delivery; **cobra dentro del pedido**
+  (botón "Cobrar") o desde la pantalla Caja si el cliente se acerca. Abre y cierra caja. Sin comprobante (ticket opcional, apagado).
+- **Cocina (2)** (rol **Cocina**, 1 PC/monitor): cola por llegada, 1 toque = Listo.
+- **Runner** (rol **Despacho**, 1 PC en la pasada): pantalla **Pasada** a pantalla completa:
+  - **Salón:** plano grande (mesas con platos listos laten) + lista **"Para llevar ahora"** (el más antiguo primero; color por
+    minutos desde que salió: verde < 2, amarillo 2–5, rojo > 5). ✓ por plato o **"Llevé todo"** por mesa. Tocar una mesa muestra su detalle.
+  - **Delivery:** En cocina (avance x de y) → Listo para empacar (checklist) → **Con el repartidor** → Entregado.
+    El repartidor es un ayudante **sin usuario**: el runner marca "Salió" y "Entregado". Muestra **"Cobrar al entregar S/ X"** si no está pagado.
+  - **Recojo:** En cocina → Listo para recoger (botón **Avisar** por WhatsApp si dejaron teléfono) → Entregado.
+  - Sonido al salir un plato de cocina; 5 s para **Deshacer** cada acción.
+- **Admin:** Menú de hoy, gastos, reportes. Cuando haya cajero dedicado: a él rol **Caja**, al mozo rol **Mozo**.
+- **Primera carga** de cada pantalla: **esqueleto** (siluetas grises con la forma de la pantalla) en lugar de vacío.
+  Las actualizaciones en vivo posteriores no lo vuelven a mostrar.
+- **Al volver tras inactividad** (≥ 30 s): se ve lo último, atenuado, con la etiqueta **"Actualizando…"** y los toques bloqueados
+  hasta que llegan los datos nuevos (normalmente < 1 s; máximo 6 s por seguridad).

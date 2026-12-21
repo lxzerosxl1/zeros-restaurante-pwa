@@ -6,10 +6,17 @@ import { navItems } from './navigation'
 import { ability, roleLabel } from './plugins/ability'
 import { useSession } from './composables/useSession'
 import PwaUpdate from './components/PwaUpdate.vue'
+import BarraCarga from './components/BarraCarga.vue'
+import IndicadorConexion from './components/IndicadorConexion.vue'
+import CapaActualizando from './components/CapaActualizando.vue'
+import { precargarPaginas } from './router/precarga'
 
 const route = useRoute()
 const router = useRouter()
-const { user, rol, membresias, negocioActual, logout, setNegocio } = useSession()
+const { user, rol, membresias, negocioActual, isLoggedIn, logout, setNegocio } = useSession()
+
+// (D) Con sesión, precarga en segundo plano las pantallas del rol
+watch([isLoggedIn, rol], ([dentro, r]) => { if (dentro) precargarPaginas(r) }, { immediate: true })
 
 /** Páginas con meta.layout = 'blank' (login, 404…) se muestran sin menú ni barra. */
 const blank = computed(() => route.meta.layout === 'blank')
@@ -34,7 +41,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <VApp v-if="blank" class="z-layout-blank"><RouterView /><PwaUpdate /></VApp>
+  <VApp v-if="blank" class="z-layout-blank"><BarraCarga /><IndicadorConexion /><CapaActualizando /><RouterView /><PwaUpdate /></VApp>
   <ZLayout v-else :nav-items="menu" title="Restaurante José">
     <template #navbar-start><ZNavSearch :items="menu" /></template>
     <template #navbar-end>
@@ -59,6 +66,9 @@ async function onLogout() {
       <ZThemeSwitcher />
       <ZUserMenu :name="user?.name ?? ''" :role="roleLabel[rol]" :items="userItems" @logout="onLogout" />
     </template>
+    <BarraCarga />
+    <IndicadorConexion />
+    <CapaActualizando />
     <RouterView v-slot="{ Component, route: r }">
       <Transition :name="r.meta.transicion ?? 'ruta-ninguna'" mode="out-in">
         <div :key="r.path"><component :is="Component" /></div>

@@ -15,6 +15,7 @@ import { soles } from '@/utils/formato'
 import CobroDialog from '@/components/CobroDialog.vue'
 import GastoDialog from '@/components/GastoDialog.vue'
 import { listarCategoriasGasto, type CategoriaGasto } from '@/services/gastos'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Caja: abrir turno, cobrar pedidos (las mesas "por cobrar" primero), reimprimir y cerrar con arqueo. */
 const { negocioActual, user } = useSession()
@@ -28,6 +29,8 @@ const resumen = ref<ResumenCaja | null>(null)
 const deudores = ref<SaldoFiado[]>([])
 const tab = ref<'cobrar' | 'cobrados' | 'fiados'>('cobrar')
 const cargando = ref(false)
+/** Primera carga terminada: desde aquí ya no se muestra el esqueleto. */
+const listo = ref(false)
 const aviso = ref({ show: false, text: '', color: 'success' })
 const avisar = (text: string, color = 'success') => { aviso.value = { show: true, text, color } }
 const msg = (e: unknown, def: string): string => e instanceof Error ? e.message : def
@@ -47,6 +50,7 @@ async function cargar() {
   } catch (e) {
     avisar(msg(e, 'No se pudo cargar la caja'), 'error')
   } finally {
+    listo.value = true
     cargando.value = false
   }
 }
@@ -156,7 +160,12 @@ async function cerrar() {
 
   <template v-else>
     <!-- Caja cerrada: abrir -->
-    <VRow v-if="!caja && !cargando">
+    <template v-if="!listo">
+      <EsqueletoTarjetas :cantidad="4" cols="6" md="3" :alto="90" class="mb-4" />
+      <EsqueletoTarjetas :cantidad="8" cols="12" sm="6" md="4" lg="3" :alto="120" />
+    </template>
+
+    <VRow v-else-if="!caja">
       <VCol cols="12" md="6">
         <VCard title="Abrir caja" subtitle="Cuenta el efectivo con el que empiezas el turno">
           <VCardText>

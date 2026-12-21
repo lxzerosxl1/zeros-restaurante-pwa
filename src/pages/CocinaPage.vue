@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { deshacerListo, listarCola, marcarListo, type PlatoCocina } from '@/services/cocina'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /**
  * Pantalla de cocina: platos por orden de llegada, en tiempo real.
@@ -13,6 +14,8 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const platos = ref<PlatoCocina[]>([])
 const cargando = ref(false)
+/** Primera carga terminada: desde aquí ya no se muestra el esqueleto. */
+const cargaLista = ref(false)
 const error = ref('')
 const ocultos = ref<Set<string>>(new Set()) // marcados listo, esperando confirmación del servidor
 const ultimo = ref<PlatoCocina | null>(null)
@@ -57,6 +60,7 @@ async function cargar() {
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo cargar la cocina'
   } finally {
+    cargaLista.value = true
     cargando.value = false
   }
 }
@@ -132,9 +136,9 @@ watch(platos, ps => {
     </div>
 
     <ZAlert v-if="error" type="error" class="mb-4">{{ error }}</ZAlert>
-    <VProgressLinear v-if="cargando && !platos.length" indeterminate color="primary" class="mb-4" />
+    <EsqueletoTarjetas v-if="!cargaLista" :cantidad="6" cols="12" sm="6" md="4" lg="3" :alto="170" />
 
-    <TransitionGroup name="cola" tag="div" class="cocina__grid">
+    <TransitionGroup v-else name="cola" tag="div" class="cocina__grid">
       <VCard
         v-for="p in visibles" :key="p.id" class="cocina__plato" :color="colorEspera(espera(p))" variant="tonal"
         @click="listo(p)"
@@ -162,7 +166,7 @@ watch(platos, ps => {
       </VCard>
     </TransitionGroup>
 
-    <div v-if="!visibles.length && !cargando" class="text-center py-16">
+    <div v-if="!visibles.length && cargaLista" class="text-center py-16">
       <VIcon icon="chef-hat" size="64" class="mb-3 text-medium-emphasis" />
       <h5 class="text-h5 text-medium-emphasis">Sin pedidos pendientes</h5>
     </div>

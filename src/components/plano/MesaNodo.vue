@@ -21,7 +21,7 @@ const color = computed<string>(() => ({ libre: 'success', ocupada: 'warning', po
 
 <template>
   <div
-    class="mesa-nodo" :class="[`mesa-nodo--${forma}`, { 'mesa-nodo--sel': seleccionada, 'mesa-nodo--edit': editable }]"
+    class="mesa-nodo" :class="[`mesa-nodo--${forma}`, { 'mesa-nodo--sel': seleccionada, 'mesa-nodo--edit': editable, 'mesa-nodo--listo': !!listos }]"
     :style="{ '--c': `var(--v-theme-${color})` }"
   >
     <div class="mesa-nodo__numero">{{ numero }}</div>
@@ -47,6 +47,12 @@ const color = computed<string>(() => ({ libre: 'success', ocupada: 'warning', po
 .mesa-nodo__numero { font-size: 1.6rem; font-weight: 700; line-height: 1; }
 .mesa-nodo__total { font-size: 0.8rem; font-weight: 600; margin-block-start: 2px; }
 .mesa-nodo__min { font-size: 0.7rem; opacity: 0.8; display: flex; align-items: center; gap: 2px; }
+.mesa-nodo--listo { animation: latido 1.4s ease-in-out infinite; }
+@keyframes latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--v-theme-success), 0.55); }
+  50% { box-shadow: 0 0 0 10px rgba(var(--v-theme-success), 0); }
+}
+@media (prefers-reduced-motion: reduce) { .mesa-nodo--listo { animation: none; } }
 .mesa-nodo__listo {
   position: absolute; inset-block-start: -10px; inset-inline-end: -10px; display: flex; align-items: center; gap: 2px;
   padding: 2px 6px; border-radius: 12px; font-size: 0.7rem; font-weight: 700;

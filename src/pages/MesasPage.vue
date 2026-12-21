@@ -7,6 +7,7 @@ import { listarElementos, listarMesasPlano, listarZonas, type ElementoSalon, typ
 import PlanoSalon from '@/components/plano/PlanoSalon.vue'
 import { contarListos, listarPedidosAbiertos, type Pedido } from '@/services/pedidos'
 import { soles } from '@/utils/formato'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Pantalla principal del mozo: mesas con su estado en tiempo real + pedidos para llevar. */
 const router = useRouter()
@@ -27,6 +28,8 @@ watch(vista, v => {
   if (v === 'plano' && zonaSel.value === 'todas' && zonas.value.length) zonaSel.value = zonas.value[0]!.id
 })
 const cargando = ref(false)
+/** Primera carga terminada: desde aquí ya no se muestra el esqueleto. */
+const listo = ref(false)
 const error = ref('')
 
 async function cargar() {
@@ -42,6 +45,7 @@ async function cargar() {
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo cargar'
   } finally {
+    listo.value = true
     cargando.value = false
   }
 }
@@ -113,9 +117,12 @@ const nuevoParaLlevar = (tipo: 'para_llevar' | 'delivery') => router.push({ path
         <VTab v-if="vista === 'cuadricula'" value="todas">Todas</VTab>
         <VTab v-for="z in zonas" :key="z.id" :value="z.id">{{ z.nombre }}</VTab>
       </VTabs>
-      <VProgressLinear v-if="cargando && !mesas.length" indeterminate color="primary" />
 
-      <VCardText v-if="vista === 'plano'">
+      <VCardText v-if="!listo">
+        <EsqueletoTarjetas :cantidad="12" cols="6" sm="4" md="3" lg="2" :alto="110" />
+      </VCardText>
+
+      <VCardText v-else-if="vista === 'plano'">
         <PlanoSalon
           :negocio-id="negocioId" :zona-id="zonaSel === 'todas' ? null : zonaSel" :mesas="mesas" :elementos="elementos"
           :info="infoPlano" @abrir="abrirMesa"
@@ -144,7 +151,7 @@ const nuevoParaLlevar = (tipo: 'para_llevar' | 'delivery') => router.push({ path
             </VCard>
           </VCol>
         </VRow>
-        <p v-if="!mesas.length && !cargando" class="text-center text-medium-emphasis py-6 mb-0">
+        <p v-if="!mesas.length && listo" class="text-center text-medium-emphasis py-6 mb-0">
           No hay mesas. El administrador las crea en «Salón y mesas».
         </p>
       </VCardText>

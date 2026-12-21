@@ -7,6 +7,7 @@ import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { cambiarEntrega, listarDespacho } from '@/services/despacho'
 import type { EstadoEntrega, Pedido } from '@/services/pedidos'
 import { soles } from '@/utils/formato'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /**
  * Despacho de Recojo en local y Delivery (docs/NEGOCIO.md §9).
@@ -19,6 +20,7 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const pedidos = ref<Pedido[]>([])
 const cargando = ref(false)
+const listo = ref(false)
 const tab = ref<EstadoEntrega>('listo')
 const aviso = ref({ show: false, text: '', color: 'success' })
 const avisar = (text: string, color = 'success') => { aviso.value = { show: true, text, color } }
@@ -28,7 +30,7 @@ async function cargar() {
   cargando.value = true
   try { pedidos.value = await listarDespacho(negocioId.value) }
   catch (e) { avisar(e instanceof Error ? e.message : 'No se pudo cargar', 'error') }
-  finally { cargando.value = false }
+  finally { cargando.value = false; listo.value = true }
 }
 watch(negocioId, cargar, { immediate: true })
 useCambiosEnVivo(negocioId, ['pedidos', 'pedido_items'], cargar)
@@ -92,7 +94,9 @@ const mapa = (d: string | null): string => `https://www.google.com/maps/search/?
       </VTab>
     </VTabs>
 
-    <VRow>
+    <EsqueletoTarjetas v-if="!listo" :cantidad="4" cols="12" sm="6" md="3" :alto="200" />
+
+    <VRow v-else>
       <VCol
         v-for="c in columnas" v-show="mdAndUp || tab === c.estado" :key="c.estado" cols="12" md="3"
       >

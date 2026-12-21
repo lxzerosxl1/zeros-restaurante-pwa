@@ -38,6 +38,8 @@ export interface PedidoItem {
   es_menu: boolean
   es_descartable: boolean
   created_at: string
+  /** Última vez que cambió (p. ej. cuando cocina lo marcó listo). */
+  updated_at: string
 }
 
 /** Lo que el celular manda: solo ids, cantidades y notas (nunca precios). */

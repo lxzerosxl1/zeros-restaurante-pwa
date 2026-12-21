@@ -15,7 +15,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const ROLES = ['admin', 'mozo', 'cocina', 'caja', 'cliente']
+const ROLES = ['admin', 'mozo', 'cocina', 'caja', 'despacho', 'cliente']
 const MENSAJES: Record<string, string> = {
   'A user with this email address has already been registered': 'Ese correo ya está registrado.',
   'Password should be at least 6 characters.': 'La contraseña debe tener al menos 6 caracteres.',

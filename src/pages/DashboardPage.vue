@@ -7,6 +7,7 @@ import { nombreMetodo, type MetodoPago } from '@/services/caja'
 import { nombreTipo } from '@/services/pedidos'
 import { soles } from '@/utils/formato'
 import { diasEntre, rangoAnterior, rangoDe, variacion, type Periodo } from '@/utils/periodo'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Dashboard del admin: ventas, ganancia, platos más vendidos, horas pico, métodos de pago, mozos y gastos. */
 const { negocioActual } = useSession()
@@ -158,6 +159,13 @@ const sinVentas = computed<boolean>(() => !!r.value && r.value.pedidos === 0)
 
     <ZAlert v-if="error" type="error" class="mb-4">{{ error }}</ZAlert>
 
+    <template v-if="!r && cargando">
+      <EsqueletoTarjetas :cantidad="4" cols="12" sm="6" lg="3" :alto="90" class="mb-4" />
+      <EsqueletoTarjetas tipo="grafico" :cantidad="2" cols="12" sm="12" md="6" lg="6" :alto="300" />
+    </template>
+
+    <template v-else>
+
     <!-- Indicadores -->
     <VRow>
       <VCol v-for="s in stats" :key="s.title" cols="12" sm="6" lg="3">
@@ -264,5 +272,6 @@ const sinVentas = computed<boolean>(() => !!r.value && r.value.pedidos === 0)
         </VCard>
       </VCol>
     </VRow>
+    </template>
   </template>
 </template>

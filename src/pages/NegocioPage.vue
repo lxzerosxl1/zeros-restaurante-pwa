@@ -21,7 +21,8 @@ const roles: { value: Rol; title: string; icon: string; desc: string }[] = [
   { value: 'admin', title: roleLabel.admin, icon: 'shield-check', desc: 'Todo el sistema' },
   { value: 'mozo', title: roleLabel.mozo, icon: 'hand-platter', desc: 'Mesas y pedidos' },
   { value: 'cocina', title: roleLabel.cocina, icon: 'chef-hat', desc: 'Pantalla de cocina' },
-  { value: 'caja', title: roleLabel.caja, icon: 'wallet', desc: 'Cobros, fiados y cierre' },
+  { value: 'caja', title: roleLabel.caja, icon: 'wallet', desc: 'Pedidos, cobros, fiados y cierre' },
+  { value: 'despacho', title: roleLabel.despacho, icon: 'hand-platter', desc: 'Lleva platos y maneja entregas' },
   { value: 'cliente', title: roleLabel.cliente, icon: 'user', desc: 'Solo ve la carta' },
 ]
 const rolInfo = (r: Rol) => roles.find(x => x.value === r)!

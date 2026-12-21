@@ -10,6 +10,7 @@ import {
 import { hoyISO, soles } from '@/utils/formato'
 import ProductoDialog from '@/components/ProductoDialog.vue'
 import MenuHoyDialog from '@/components/MenuHoyDialog.vue'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Carta: categorías (izquierda) y productos (derecha). Admin edita; cocina y caja marcan agotados. */
 const { negocioActual } = useSession()
@@ -21,6 +22,8 @@ const puedeAgotar = computed<boolean>(() => ability.can({ action: 'update', subj
 const categorias = ref<Categoria[]>([])
 const productos = ref<Producto[]>([])
 const cargando = ref(false)
+/** Primera carga terminada: desde aquí ya no se muestra el esqueleto. */
+const listo = ref(false)
 const busqueda = ref('')
 const categoriaSel = ref<string | null>(null)
 const aviso = ref({ show: false, text: '', color: 'success' })
@@ -41,6 +44,7 @@ async function cargar() {
   } catch (e) {
     avisar(e instanceof Error ? e.message : 'No se pudo cargar la carta', 'error')
   } finally {
+    listo.value = true
     cargando.value = false
   }
 }
@@ -178,7 +182,7 @@ async function toggleDisponible(p: Producto, valor: boolean) {
             </template>
           </VListItem>
         </VList>
-        <VCardText v-if="!categorias.length && !cargando" class="text-medium-emphasis">
+        <VCardText v-if="!categorias.length && listo" class="text-medium-emphasis">
           Aún no hay categorías. {{ puedeEditar ? 'Crea la primera con el botón +.' : '' }}
         </VCardText>
       </VCard>
@@ -196,7 +200,8 @@ async function toggleDisponible(p: Producto, valor: boolean) {
         <VCardText class="pb-2">
           <ZTextField v-model="busqueda" placeholder="Buscar producto" prepend-inner-icon="search" clearable hide-details />
         </VCardText>
-        <VProgressLinear v-if="cargando" indeterminate color="primary" />
+        <VProgressLinear v-if="cargando && listo" indeterminate color="primary" />
+        <EsqueletoTarjetas v-if="!listo" tipo="lista" :cantidad="6" class="px-2" />
 
         <VList lines="two">
           <VListItem
@@ -229,7 +234,7 @@ async function toggleDisponible(p: Producto, valor: boolean) {
           </VListItem>
         </VList>
 
-        <VCardText v-if="!filtrados.length && !cargando" class="text-center py-10">
+        <VCardText v-if="!filtrados.length && listo" class="text-center py-10">
           <VIcon icon="utensils-crossed" size="40" class="mb-2 text-medium-emphasis" />
           <p class="text-medium-emphasis mb-0">{{ busqueda ? 'Sin resultados.' : 'Aún no hay productos aquí.' }}</p>
         </VCardText>

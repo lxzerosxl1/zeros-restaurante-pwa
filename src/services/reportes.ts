@@ -32,3 +32,44 @@ export async function obtenerReporte(negocioId: string, desde: string, hasta: st
   if (error) throw new Error(error.message)
   return numeros(data as Reporte)
 }
+
+// ---------- Reporte de ventas (página Reportes) ----------
+export interface VentaFila {
+  id: string
+  numero: number
+  /** 'YYYY-MM-DDTHH:mm' en hora del negocio */
+  fecha: string
+  tipo: 'mesa' | 'para_llevar' | 'delivery'
+  destino: string
+  mozo: string
+  total: number
+  efectivo: number
+  yape: number
+  fiado: number
+  otros: number
+  cliente_fiado: string
+}
+
+export interface AbonoFila {
+  fecha: string
+  cliente: string
+  metodo: string
+  monto: number
+}
+
+export interface ReporteVentas {
+  pedidos: VentaFila[]
+  abonos: AbonoFila[]
+}
+
+export async function obtenerReporteVentas(negocioId: string, desde: string, hasta: string): Promise<ReporteVentas> {
+  const { data, error } = await supabase.rpc('reporte_ventas', { p_negocio: negocioId, p_desde: desde, p_hasta: hasta })
+  if (error) throw new Error(error.message)
+  const d = data as ReporteVentas
+  return {
+    pedidos: (d.pedidos ?? []).map(p => ({
+      ...p, total: Number(p.total), efectivo: Number(p.efectivo), yape: Number(p.yape), fiado: Number(p.fiado), otros: Number(p.otros),
+    })),
+    abonos: (d.abonos ?? []).map(a => ({ ...a, monto: Number(a.monto) })),
+  }
+}

@@ -13,6 +13,10 @@ import {
 } from '@/services/pedidos'
 import { soles } from '@/utils/formato'
 import CatalogoMozo from '@/components/CatalogoMozo.vue'
+import CobroDialog from '@/components/CobroDialog.vue'
+import { ability } from '@/plugins/ability'
+import { cajaAbierta, type PedidoCaja } from '@/services/caja'
+import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /**
  * Toma de pedido del mozo. Abre con:
@@ -33,6 +37,8 @@ const mesa = ref<Mesa | null>(null)
 const pedido = ref<Pedido | null>(null)
 const items = ref<PedidoItem[]>([])
 const cargando = ref(false)
+/** Primera carga de la carta terminada (antes: esqueleto en lugar de las categorías). */
+const catalogoListo = ref(false)
 const enviando = ref(false)
 const hoja = ref(false)
 const clienteNombre = ref('')
@@ -59,6 +65,7 @@ async function cargarCatalogo() {
     ;[categorias.value, productos.value, negocio.value] = await Promise.all([
       listarCategorias(negocioId.value), listarProductos(negocioId.value), obtenerNegocio(negocioId.value),
     ])
+    catalogoListo.value = true
   } catch (e) { avisar(msg(e, 'No se pudo cargar la carta'), 'error') }
 }
 
@@ -125,6 +132,27 @@ async function pedirCuenta() {
   } catch (e) { avisar(msg(e, 'No se pudo actualizar'), 'error') }
 }
 
+// ---------- Cobrar aquí mismo (mozo-cajero, docs/NEGOCIO.md §15) ----------
+const puedeCobrar = computed<boolean>(() => ability.can({ action: 'manage', subject: 'Caja' }))
+const dialogCobro = ref(false)
+const hayCaja = ref(false)
+const pedidoCaja = computed<PedidoCaja | null>(() => pedido.value
+  ? { ...pedido.value, mesaNumero: mesa.value?.numero ?? null, mesaEstado: mesa.value?.estado ?? null }
+  : null)
+
+async function abrirCobro() {
+  if (lineas.value.length) return avisar('Primero envía a cocina lo que está en el carrito', 'warning')
+  try { hayCaja.value = !!(await cajaAbierta(negocioId.value)) } catch { hayCaja.value = false }
+  dialogCobro.value = true
+}
+
+// Al cerrar el cobro: si quedó pagado y era de mesa, volver a Mesas (la mesa ya está libre)
+watch(dialogCobro, async abierto => {
+  if (abierto || !pedido.value) return
+  await cargarPedido()
+  if (pedido.value?.estado === 'pagado' && pedido.value.tipo === 'mesa') router.push('/mesas')
+})
+
 // ---------- Enviar ----------
 const faltaNombre = computed<boolean>(() => paraLlevar.value && !pedido.value && !clienteNombre.value.trim())
 const faltaDireccion = computed<boolean>(() => esDelivery.value && !pedido.value && !entrega.value.direccion.trim())
@@ -146,7 +174,7 @@ async function enviar() {
       clienteNombre: clienteNombre.value.trim() || null,
       items: paraEnvio(),
     })
-    if (esNuevo && esDelivery.value) await guardarEntrega(id, entrega.value)
+    if (esNuevo && paraLlevar.value && (entrega.value.telefono.trim() || entrega.value.direccion.trim())) await guardarEntrega(id, entrega.value)
     vaciar()
     hoja.value = false
     clienteNombre.value = ''
@@ -178,10 +206,15 @@ async function enviar() {
           <div class="text-end">
             <div class="text-h6">{{ soles(pedido?.total ?? 0) }}</div>
             <VBtn
-              v-if="mesa && pedido && mesa.estado !== 'por_cobrar'" size="small" variant="text" color="info"
+              v-if="puedeCobrar && pedido && pedido.estado !== 'pagado' && pedido.total > 0" size="small" color="success"
+              prepend-icon="banknote" @click="abrirCobro"
+            >Cobrar</VBtn>
+            <VBtn
+              v-else-if="mesa && pedido && mesa.estado !== 'por_cobrar'" size="small" variant="text" color="info"
               prepend-icon="receipt" @click="pedirCuenta"
             >Pedir cuenta</VBtn>
             <VChip v-else-if="mesa?.estado === 'por_cobrar'" color="info" size="small" label>Por cobrar</VChip>
+            <VChip v-else-if="pedido?.estado === 'pagado'" color="success" size="small" label>Pagado</VChip>
           </div>
         </template>
       </VCardItem>
@@ -230,7 +263,9 @@ async function enviar() {
     </VCard>
 
     <!-- Catálogo en cards -->
+    <EsqueletoTarjetas v-if="!catalogoListo" :cantidad="8" :alto="130" />
     <CatalogoMozo
+      v-else
       :categorias="categorias" :productos="productos" :precio-menu="precioMenu" :cantidades="cantidades"
       @agregar-producto="p => { agregarProducto(p); avisar(`+1 ${p.nombre}`) }"
       @agregar-menu="(e, s) => { agregarMenu(e, s); avisar('Menú agregado') }"
@@ -255,8 +290,11 @@ async function enviar() {
       <VCardText class="pt-5" style="max-block-size: 60vh; overflow-y: auto">
         <template v-if="paraLlevar && !pedido">
           <ZTextField v-model="clienteNombre" label="Nombre del cliente" prepend-inner-icon="user" class="mb-3" :error="faltaNombre" hide-details />
+          <ZTextField
+            v-model="entrega.telefono" :label="esDelivery ? 'Teléfono' : 'Teléfono (opcional, para avisar que está listo)'"
+            type="tel" prepend-inner-icon="phone" class="mb-3" :error="faltaTelefono" hide-details
+          />
           <template v-if="esDelivery">
-            <ZTextField v-model="entrega.telefono" label="Teléfono" type="tel" prepend-inner-icon="phone" class="mb-3" :error="faltaTelefono" hide-details />
             <ZTextField v-model="entrega.direccion" label="Dirección de entrega" prepend-inner-icon="map-pin" class="mb-3" :error="faltaDireccion" hide-details />
             <ZTextField v-model="entrega.referencia" label="Referencia" placeholder="Frente al parque, puerta azul…" prepend-inner-icon="milestone" class="mb-3" hide-details />
           </template>
@@ -301,6 +339,8 @@ async function enviar() {
       </VCardActions>
     </VCard>
   </VBottomSheet>
+
+  <CobroDialog v-model="dialogCobro" :pedido="pedidoCaja" :negocio="negocio" :caja-abierta="hayCaja" @cambio="cargarPedido" />
 
   <VSnackbar v-model="aviso.show" :color="aviso.color" location="top" :timeout="1500">{{ aviso.text }}</VSnackbar>
 </template>
