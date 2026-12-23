@@ -24,7 +24,7 @@ const confirmarBaja = ref(false)
 const datos = ref<ProductoInput>(vacio())
 
 function vacio(): ProductoInput {
-  return { categoria_id: props.categoriaInicial ?? null, nombre: '', descripcion: '', precio: 0, imagen_url: null, disponible: true, tipo_menu: null, lleva_descartable: true }
+  return { categoria_id: props.categoriaInicial ?? null, nombre: '', descripcion: '', precio: 0, imagen_url: null, disponible: true, tipo_menu: null, lleva_descartable: true, destacado: false, precio_promo: null, promo_hasta: null }
 }
 
 const esNuevo = computed(() => !props.producto)
@@ -37,7 +37,8 @@ watch(open, abierto => {
     ? { id: props.producto.id, categoria_id: props.producto.categoria_id, nombre: props.producto.nombre,
         descripcion: props.producto.descripcion, precio: props.producto.precio,
         imagen_url: props.producto.imagen_url, disponible: props.producto.disponible,
-        tipo_menu: props.producto.tipo_menu, lleva_descartable: props.producto.lleva_descartable }
+        tipo_menu: props.producto.tipo_menu, lleva_descartable: props.producto.lleva_descartable,
+        destacado: props.producto.destacado, precio_promo: props.producto.precio_promo, promo_hasta: props.producto.promo_hasta }
     : vacio()
 })
 
@@ -56,6 +57,8 @@ async function guardar() {
       nombre: datos.value.nombre.trim(),
       descripcion: datos.value.descripcion?.trim() || null,
       precio: Number(datos.value.precio),
+      precio_promo: datos.value.precio_promo === null || (datos.value.precio_promo as unknown) === '' ? null : Number(datos.value.precio_promo),
+      promo_hasta: datos.value.promo_hasta || null,
     })
     emit('guardado', esNuevo.value ? 'Producto creado' : 'Producto actualizado')
     open.value = false
@@ -105,6 +108,12 @@ async function darDeBaja() {
             placeholder="No forma parte del menú" hint="Si lo marcas, podrás ponerlo en el «Menú de hoy»." persistent-hint
           />
         </VCol>
+        <VCol cols="6">
+          <ZTextField v-model="datos.precio_promo" label="Precio de promoción" type="number" min="0" step="0.10" prefix="S/" placeholder="Sin promo" clearable />
+        </VCol>
+        <VCol cols="6">
+          <ZTextField v-model="datos.promo_hasta" label="Promo hasta" type="date" :disabled="datos.precio_promo == null || (datos.precio_promo as unknown) === ''" clearable />
+        </VCol>
         <VCol cols="12">
           <ZTextarea v-model="datos.descripcion" label="Descripción" placeholder="Opcional" rows="2" auto-grow />
         </VCol>
@@ -119,6 +128,7 @@ async function darDeBaja() {
         </VCol>
         <VCol cols="12">
           <ZSwitch v-model="datos.disponible" label="Disponible hoy" color="success" hide-details />
+          <ZSwitch v-model="datos.destacado" label="Destacado en la carta digital" color="warning" hide-details />
           <ZSwitch
             v-model="datos.lleva_descartable" label="Cobra descartable para llevar (S/ 1)" color="primary"
             hint="Desactívalo en bebidas." persistent-hint

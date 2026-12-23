@@ -156,3 +156,41 @@ Si algo cambia en el negocio, se actualiza aquí primero.
   Las actualizaciones en vivo posteriores no lo vuelven a mostrar.
 - **Al volver tras inactividad** (≥ 30 s): se ve lo último, atenuado, con la etiqueta **"Actualizando…"** y los toques bloqueados
   hasta que llegan los datos nuevos (normalmente < 1 s; máximo 6 s por seguridad).
+
+## 16. Colores e íconos de pedidos (en todo el sistema)
+- **Tipo:** Mesa = primario 🪑 · Recojo en local = secundario 🏪 · Delivery = info 🛵 (franja de color en Cocina y Caja).
+- **Estado para caja:** Pidió la cuenta (amarillo, urgente) · En consumo (gris) · En cocina (gris) · Listo para entregar (verde) ·
+  En camino (info) · Entregado · falta cobrar (amarillo, urgente) · Pagado (verde).
+- Caja ordena: **urgentes primero** (borde amarillo), luego listos, luego por antigüedad; filtro por tipo con contador.
+- Definido en `src/utils/estilosPedido.ts` (usarlo en pantallas nuevas).
+
+## 17. Ampliación para clientes (planteamiento aprobado el 23/12/2026)
+**Tipos de cliente**
+- **Invitado** (sin cuenta): ve la carta por QR; **no pide** desde el celular, le pide al mozo.
+- **Registrado** (correo o Google, consentimiento obligatorio, Ley 29733): pide **Recojo** y **Delivery** online,
+  ve el estado en vivo, historial, direcciones y su **"Mi código"** (QR personal; DNI **opcional**) para identificarse en caja/mozo.
+- Los clientes **no** van en `miembros` (eso es solo personal). Se relacionan por `clientes.usuario_id`.
+
+**Reglas**
+- **Mesa no cambia:** un pedido por mesa, lo toma el mozo. El QR de mesa es **solo para ver la carta**. Mesa compartida: fuera por ahora.
+- **Pedidos online = solo Recojo y Delivery.** Entran **"Por confirmar"**; el personal los **acepta** antes de cocina.
+  El cliente solo puede **cancelar** mientras esté "Por confirmar".
+- **Pago:** contra entrega. Fiado solo si caja lo asigna (nunca el cliente).
+- **Horario** de pedidos online: **8:00–17:00** (recojo y delivery). Recojo en **franjas de 15 min**.
+- **Delivery por distancia:** el cliente escribe la dirección; el personal **elige el tramo** al aceptar. Tramos y precios
+  **editables por el admin** (ej.: 0–2 km, 2–4 km… con radio máximo) + **pedido mínimo**.
+- **Multi-negocio:** una cuenta de cliente; historial y (futuros) puntos **separados por negocio**.
+- **Fidelización:** se define después; desde ya cada venta guarda su cliente.
+
+**Fases**
+0. Despliegue (HTTPS, dominio) · 1. Carta pública + QR por mesa · 2. Cuentas de cliente y "Mi código" ·
+3. Pedidos online de recojo · 4. Delivery online (tramos) · 5. Historial (15 días y completo) · 6. Fidelización.
+
+### Fase 1 implementada: carta pública + QR
+- Links: `/carta/<negocio>` (QR general) y `/carta/<negocio>/m/<código>` (QR de mesa, muestra "Mesa N").
+- La carta se lee con la función `carta_publica()`: solo datos públicos; refresca disponibilidad cada 30 s.
+- Muestra: menú del día, **destacados y promociones**, categorías, buscador, fotos, precios, agotados. Invitado: "llama a tu mozo".
+- Admin: link de la carta y horario en **Negocio y usuarios**; **QR de mesas** (ver, descargar, imprimir 6 por A4, regenerar) en **Salón y mesas**;
+  **Destacado** y **Precio de promoción + fecha fin** en cada producto.
+- La **promoción vigente también se cobra** en los pedidos del mozo (enviar_pedido usa el precio de promo).
+- `VITE_PUBLIC_URL` en `.env` define la dirección de los QR al publicar (vacío = dirección actual).

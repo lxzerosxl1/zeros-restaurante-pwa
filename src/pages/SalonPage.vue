@@ -7,6 +7,8 @@ import {
   type ElementoSalon, type Mesa, type MesaInput, type Zona,
 } from '@/services/salon'
 import PlanoSalon from '@/components/plano/PlanoSalon.vue'
+import QrMesasDialog from '@/components/QrMesasDialog.vue'
+import { obtenerNegocio } from '@/services/negocio'
 
 /** Configuración del salón (solo admin): zonas y mesas. El estado de las mesas lo maneja el mozo. */
 const { negocioActual } = useSession()
@@ -16,6 +18,12 @@ const zonas = ref<Zona[]>([])
 const mesas = ref<Mesa[]>([])
 const elementos = ref<ElementoSalon[]>([])
 const vista = ref<'mesas' | 'plano'>('mesas')
+const dialogQr = ref(false)
+const negocioSlug = ref('')
+async function abrirQr() {
+  try { negocioSlug.value = (await obtenerNegocio(negocioId.value)).slug } catch { negocioSlug.value = '' }
+  dialogQr.value = true
+}
 const zonaSel = ref<string>('todas')
 const cargando = ref(false)
 const guardando = ref(false)
@@ -174,6 +182,7 @@ async function crearVarias() {
           <VBtn value="mesas" prepend-icon="layout-grid">Mesas</VBtn>
           <VBtn value="plano" prepend-icon="pencil-ruler">Plano</VBtn>
         </VBtnToggle>
+        <VBtn variant="tonal" color="secondary" prepend-icon="qr-code" @click="abrirQr">QR de mesas</VBtn>
         <VBtn variant="tonal" color="secondary" prepend-icon="map-pin-plus" @click="nuevaZona">Zona</VBtn>
         <VBtn variant="tonal" prepend-icon="copy-plus" @click="abrirVarias">Varias mesas</VBtn>
         <VBtn prepend-icon="plus" @click="nuevaMesa">Mesa</VBtn>
@@ -295,6 +304,11 @@ async function crearVarias() {
       <VBtn :loading="guardando" @click="crearVarias">Crear</VBtn>
     </template>
   </ZDialog>
+
+  <QrMesasDialog
+    v-model="dialogQr" :mesas="mesas" :zonas="zonas" :slug="negocioSlug" :negocio="negocioActual?.negocio ?? ''"
+    @cambio="avisar('QR regenerado'); cargar()"
+  />
 
   <VSnackbar v-model="aviso.show" :color="aviso.color" location="bottom end" :timeout="3000">{{ aviso.text }}</VSnackbar>
 </template>

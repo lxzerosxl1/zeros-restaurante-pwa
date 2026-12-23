@@ -1,4 +1,9 @@
 import { supabase } from './supabase'
+import { hoyISO } from '@/utils/formato'
+
+/** Precio que se cobra hoy: el de promoción si está vigente (igual que la función SQL enviar_pedido). */
+export const precioVigente = (p: { precio: number; precio_promo: number | null; promo_hasta: string | null }): number =>
+  p.precio_promo != null && (!p.promo_hasta || p.promo_hasta >= hoyISO()) ? p.precio_promo : p.precio
 
 /** Carta del negocio: categorías, productos y menú del día. */
 export type TipoMenu = 'entrada' | 'segundo'
@@ -30,6 +35,11 @@ export interface Producto {
   menu_fecha: string | null
   /** Suma S/ 1 de descartable si es para llevar (false en bebidas). */
   lleva_descartable: boolean
+  /** Carta pública: aparece en "Destacados". */
+  destacado: boolean
+  /** Precio de promoción (se muestra tachado el normal) y hasta qué fecha (null = sin fecha fin). */
+  precio_promo: number | null
+  promo_hasta: string | null
 }
 
 export interface CategoriaInput {
@@ -48,6 +58,9 @@ export interface ProductoInput {
   disponible: boolean
   tipo_menu: TipoMenu | null
   lleva_descartable: boolean
+  destacado: boolean
+  precio_promo: number | null
+  promo_hasta: string | null
 }
 
 /** Lanza el error de Supabase como Error normal (para mostrarlo en la interfaz). */
@@ -78,7 +91,7 @@ export async function listarProductos(negocioId: string): Promise<Producto[]> {
   const data: Producto[] = ok(await supabase.from('productos').select('*')
     .eq('negocio_id', negocioId).eq('activo', true)
     .order('nombre')) ?? []
-  return data.map(p => ({ ...p, precio: Number(p.precio) }))
+  return data.map(p => ({ ...p, precio: Number(p.precio), precio_promo: p.precio_promo == null ? null : Number(p.precio_promo) }))
 }
 
 export async function guardarProducto(negocioId: string, { id, ...datos }: ProductoInput): Promise<void> {

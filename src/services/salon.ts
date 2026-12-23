@@ -26,6 +26,8 @@ export interface Mesa {
   ancho: number
   alto: number
   forma: FormaMesa
+  /** Código secreto del QR de la mesa (carta digital). */
+  qr_token: string
 }
 
 export type TipoElemento = 'barra' | 'cocina' | 'puerta' | 'bano' | 'caja' | 'pared' | 'planta' | 'texto'

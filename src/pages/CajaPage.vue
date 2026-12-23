@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { requiredValidator } from '@zeros/ui'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
@@ -12,6 +12,8 @@ import {
 } from '@/services/caja'
 import { imprimirTicket, textoTicket } from '@/utils/ticket'
 import { soles } from '@/utils/formato'
+import { estadoParaCaja, estiloTipo, etiquetaPedido, prioridadCaja } from '@/utils/estilosPedido'
+import type { TipoPedido } from '@/services/pedidos'
 import CobroDialog from '@/components/CobroDialog.vue'
 import GastoDialog from '@/components/GastoDialog.vue'
 import { listarCategoriasGasto, type CategoriaGasto } from '@/services/gastos'
@@ -58,8 +60,22 @@ watch(negocioId, cargar, { immediate: true })
 useCambiosEnVivo(negocioId, ['pedidos', 'pedido_items', 'mesas', 'pagos', 'abonos_fiado'], cargar)
 
 // Mesas que pidieron la cuenta primero
-const ordenados = computed<PedidoCaja[]>(() => [...porCobrar.value].sort((a, b) =>
-  Number(b.mesaEstado === 'por_cobrar') - Number(a.mesaEstado === 'por_cobrar')))
+// Filtro por tipo y orden: urgente (pidió cuenta / entregado sin cobrar) → listo → por antigüedad
+const filtroTipo = ref<'todos' | TipoPedido>('todos')
+const cuenta = (t: TipoPedido): number => porCobrar.value.filter(p => p.tipo === t).length
+const filtros = computed(() => [
+  { value: 'todos' as const, texto: 'Todos', icono: 'layers', color: 'primary', n: porCobrar.value.length },
+  ...(['mesa', 'delivery', 'para_llevar'] as TipoPedido[]).map(t => ({ value: t, texto: estiloTipo[t].corto, icono: estiloTipo[t].icono, color: estiloTipo[t].color, n: cuenta(t) })),
+])
+const urgentes = computed<number>(() => porCobrar.value.filter(p => estadoParaCaja(p).urgente).length)
+const ordenados = computed<PedidoCaja[]>(() => porCobrar.value
+  .filter(p => filtroTipo.value === 'todos' || p.tipo === filtroTipo.value)
+  .sort((a, b) => prioridadCaja(a) - prioridadCaja(b) || a.created_at.localeCompare(b.created_at)))
+
+const ahora = ref(Date.now())
+const reloj = setInterval(() => { ahora.value = Date.now() }, 30_000)
+onBeforeUnmount(() => clearInterval(reloj))
+const minutos = (iso: string): number => Math.max(0, Math.round((ahora.value - new Date(iso).getTime()) / 60_000))
 const destino = (p: PedidoCaja): string => p.tipo === 'mesa'
   ? `Mesa ${p.mesaNumero ?? '?'}`
   : `${p.tipo === 'delivery' ? 'Delivery' : 'Recojo'}${p.cliente_nombre ? ` · ${p.cliente_nombre}` : ''}`
@@ -215,9 +231,9 @@ async function cerrar() {
 
       <VCard>
         <VTabs v-model="tab" color="primary">
-          <VTab value="cobrar">Por cobrar ({{ porCobrar.length }})</VTab>
-          <VTab value="cobrados">Cobrados ({{ cobrados.length }})</VTab>
-          <VTab value="fiados">Fiados ({{ deudores.length }})</VTab>
+          <VTab value="cobrar" prepend-icon="hand-coins">Por cobrar ({{ porCobrar.length }})</VTab>
+          <VTab value="cobrados" prepend-icon="circle-check">Cobrados ({{ cobrados.length }})</VTab>
+          <VTab value="fiados" prepend-icon="notebook-pen">Fiados ({{ deudores.length }})</VTab>
         </VTabs>
         <VDivider />
         <VProgressLinear v-if="cargando" indeterminate color="primary" />
@@ -225,31 +241,62 @@ async function cerrar() {
         <VWindow v-model="tab">
           <VWindowItem value="cobrar">
             <VCardText>
+              <!-- Filtro por tipo (con contador) -->
+              <div class="d-flex flex-wrap align-center ga-2 mb-4">
+                <VChip
+                  v-for="f in filtros" :key="f.value" :prepend-icon="f.icono" label size="large"
+                  :color="filtroTipo === f.value ? f.color : undefined" :variant="filtroTipo === f.value ? 'flat' : 'outlined'"
+                  @click="filtroTipo = f.value"
+                >{{ f.texto }} <strong class="ms-2">{{ f.n }}</strong></VChip>
+                <VSpacer />
+                <VChip v-if="urgentes" color="warning" variant="tonal" label prepend-icon="bell-ring">{{ urgentes }} por atender ya</VChip>
+              </div>
+
               <VRow density="compact">
                 <VCol v-for="p in ordenados" :key="p.id" cols="12" sm="6" md="4" lg="3">
                   <VCard
-                    :variant="p.mesaEstado === 'por_cobrar' ? 'tonal' : 'outlined'"
-                    :color="p.mesaEstado === 'por_cobrar' ? 'info' : undefined" class="h-100" @click="abrirCobro(p)"
+                    variant="outlined" class="h-100 cobro-card" :class="{ 'cobro-card--urgente': estadoParaCaja(p).urgente }"
+                    @click="abrirCobro(p)"
                   >
-                    <VCardText>
-                      <div class="d-flex justify-space-between align-center">
-                        <span class="text-h6">{{ destino(p) }}</span>
-                        <VChip v-if="p.mesaEstado === 'por_cobrar'" color="info" size="small" variant="flat" prepend-icon="receipt">Pidió cuenta</VChip>
+                    <!-- Franja por tipo: mismo color que en Cocina -->
+                    <div class="cobro-card__franja" :class="`bg-${estiloTipo[p.tipo].color}`">
+                      <VIcon :icon="estiloTipo[p.tipo].icono" size="18" />
+                      <span class="cobro-card__tipo">{{ etiquetaPedido(p) }}</span>
+                      <VSpacer />
+                      <span class="text-caption">#{{ p.numero }}</span>
+                    </div>
+                    <VCardText class="pa-4">
+                      <div v-if="p.tipo !== 'mesa'" class="text-subtitle-1 font-weight-medium text-truncate mb-1">
+                        {{ p.cliente_nombre || 'Sin nombre' }}
                       </div>
-                      <div class="text-caption mb-2">#{{ p.numero }} · {{ hora(p.created_at) }}</div>
-                      <div class="text-h5">{{ soles(p.total) }}</div>
+                      <VChip
+                        :color="estadoParaCaja(p).color" variant="flat" size="small" label
+                        :prepend-icon="estadoParaCaja(p).icono" class="mb-3"
+                      >{{ estadoParaCaja(p).texto }}</VChip>
+                      <div class="d-flex align-end justify-space-between">
+                        <span class="text-h5 font-weight-bold">{{ soles(p.total) }}</span>
+                        <span class="text-caption text-medium-emphasis d-flex align-center ga-1">
+                          <VIcon icon="clock" size="14" />{{ hora(p.created_at) }} · {{ minutos(p.created_at) }} min
+                        </span>
+                      </div>
                     </VCardText>
                   </VCard>
                 </VCol>
               </VRow>
-              <p v-if="!porCobrar.length" class="text-center text-medium-emphasis py-8 mb-0">No hay pedidos por cobrar.</p>
+              <p v-if="!ordenados.length" class="text-center text-medium-emphasis py-8 mb-0">
+                {{ porCobrar.length ? 'No hay pedidos de este tipo por cobrar.' : 'No hay pedidos por cobrar.' }}
+              </p>
             </VCardText>
           </VWindowItem>
 
           <VWindowItem value="cobrados">
             <VList lines="two">
-              <VListItem v-for="p in cobrados" :key="p.id" :title="`${destino(p)} · #${p.numero}`" :subtitle="hora(p.created_at)">
+              <VListItem v-for="p in cobrados" :key="p.id" :title="`${destino(p)} · #${p.numero}`" :subtitle="`${estiloTipo[p.tipo].texto} · ${hora(p.created_at)}`">
+                <template #prepend>
+                  <VAvatar :color="estiloTipo[p.tipo].color" variant="tonal" class="me-1"><VIcon :icon="estiloTipo[p.tipo].icono" /></VAvatar>
+                </template>
                 <template #append>
+                  <VChip color="success" size="x-small" label prepend-icon="circle-check" class="me-2">Pagado</VChip>
                   <span class="me-2 font-weight-medium">{{ soles(p.total) }}</span>
                   <VBtn icon="printer" size="small" variant="text" title="Reimprimir ticket" @click="reimprimir(p)" />
                 </template>
@@ -265,9 +312,12 @@ async function cerrar() {
             </VCardText>
             <VList lines="two">
               <VListItem
-                v-for="d in deudores" :key="d.cliente_id" prepend-icon="user" :title="d.nombre"
+                v-for="d in deudores" :key="d.cliente_id" :title="d.nombre"
                 :subtitle="[d.telefono, d.ultimo ? `último fiado ${fecha(d.ultimo)}` : ''].filter(Boolean).join(' · ')"
               >
+                <template #prepend>
+                  <VAvatar color="warning" variant="tonal" class="me-1"><VIcon icon="notebook-pen" /></VAvatar>
+                </template>
                 <template #append>
                   <span class="me-3 font-weight-bold text-warning">{{ soles(d.saldo) }}</span>
                   <VBtn size="small" variant="tonal" color="success" @click="cobrarDeuda(d)">Cobrar</VBtn>
@@ -347,3 +397,11 @@ async function cerrar() {
 
   <VSnackbar v-model="aviso.show" :color="aviso.color" location="bottom end" :timeout="3000">{{ aviso.text }}</VSnackbar>
 </template>
+
+<style scoped>
+.cobro-card { overflow: hidden; transition: transform 0.12s, box-shadow 0.12s; }
+.cobro-card:hover { transform: translateY(-2px); }
+.cobro-card--urgente { border: 2px solid rgb(var(--v-theme-warning)) !important; background: rgba(var(--v-theme-warning), 0.07); }
+.cobro-card__franja { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+.cobro-card__tipo { font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+</style>

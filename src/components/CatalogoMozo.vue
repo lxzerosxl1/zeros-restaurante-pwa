@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Categoria, Producto } from '@/services/carta'
+import { precioVigente, type Categoria, type Producto } from '@/services/carta'
 import { hoyISO, soles } from '@/utils/formato'
 
 /**
@@ -161,7 +161,10 @@ const seccionesMenu = computed(() => [
               <span class="text-body-1 font-weight-medium">{{ p.nombre }}</span>
               <VChip v-if="cantidades[p.id]" color="primary" size="small" variant="flat">{{ cantidades[p.id] }}</VChip>
             </div>
-            <div class="text-body-2 mt-1">{{ soles(p.precio) }}</div>
+            <div class="text-body-2 mt-1">
+              <span :class="{ 'text-error font-weight-bold': precioVigente(p) < p.precio }">{{ soles(precioVigente(p)) }}</span>
+              <span v-if="precioVigente(p) < p.precio" class="text-caption text-decoration-line-through text-medium-emphasis ms-1">{{ soles(p.precio) }}</span>
+            </div>
             <VChip v-if="!p.disponible" color="error" size="x-small" label class="mt-1">Agotado</VChip>
           </VCardText>
         </VCard>

@@ -4,6 +4,7 @@ import { emailValidator, minLengthValidator, requiredValidator } from '@zeros/ui
 import { useSession } from '@/composables/useSession'
 import { roleLabel, type Rol } from '@/plugins/ability'
 import { actualizarNegocio, crearNegocio, obtenerNegocio, type NegocioInput } from '@/services/negocio'
+import { qrDataUrl, urlCarta } from '@/utils/enlaces'
 import {
   cambiarActivo, cambiarNombre, cambiarPassword, cambiarRol, crearUsuario, listarMiembros, type Miembro,
 } from '@/services/usuarios'
@@ -29,18 +30,25 @@ const rolInfo = (r: Rol) => roles.find(x => x.value === r)!
 
 // ---------- Datos ----------
 const formDatos = ref()
-const datos = ref<NegocioInput>({ nombre: '', ruc: '', direccion: '', telefono: '', precio_menu: 11, precio_descartable: 1 })
+const datos = ref<NegocioInput>({ nombre: '', ruc: '', direccion: '', telefono: '', precio_menu: 11, precio_descartable: 1, slug: '', hora_apertura: '08:00', hora_cierre: '17:00' })
+const qrGeneral = ref('')
 const guardandoDatos = ref(false)
 
 async function cargarDatos() {
   if (!negocioId.value) return
   try {
     const n = await obtenerNegocio(negocioId.value)
-    datos.value = { nombre: n.nombre, ruc: n.ruc ?? '', direccion: n.direccion ?? '', telefono: n.telefono ?? '', precio_menu: n.precio_menu, precio_descartable: n.precio_descartable }
+    datos.value = { nombre: n.nombre, ruc: n.ruc ?? '', direccion: n.direccion ?? '', telefono: n.telefono ?? '', precio_menu: n.precio_menu, precio_descartable: n.precio_descartable, slug: n.slug, hora_apertura: n.hora_apertura, hora_cierre: n.hora_cierre }
+    qrGeneral.value = await qrDataUrl(urlCarta(n.slug), 320)
   } catch (e) { avisar(msg(e, 'No se pudo cargar el negocio'), 'error') }
 }
 
 const precioValido = (v: unknown) => (v !== '' && Number(v) >= 0) || 'Precio no válido'
+const slugValido = (v: unknown) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(v ?? '').trim().toLowerCase()) || 'Solo minúsculas, números y guiones (ej.: restaurante-jose)'
+const linkCarta = computed<string>(() => datos.value.slug ? urlCarta(datos.value.slug.trim().toLowerCase()) : '')
+async function copiarLink() {
+  try { await navigator.clipboard.writeText(linkCarta.value); avisar('Link copiado') } catch { avisar('No se pudo copiar', 'warning') }
+}
 
 async function guardarDatos() {
   if (!(await formDatos.value.validate()).valid) return
@@ -50,7 +58,9 @@ async function guardarDatos() {
     await actualizarNegocio(negocioId.value, {
       nombre: d.nombre.trim(), ruc: d.ruc?.trim() || null, direccion: d.direccion?.trim() || null, telefono: d.telefono?.trim() || null,
       precio_menu: Number(d.precio_menu), precio_descartable: Number(d.precio_descartable),
+      slug: d.slug.trim().toLowerCase(), hora_apertura: d.hora_apertura, hora_cierre: d.hora_cierre,
     })
+    qrGeneral.value = await qrDataUrl(urlCarta(d.slug.trim().toLowerCase()), 320)
     await refrescar()
     avisar('Datos del negocio guardados')
   } catch (e) { avisar(msg(e, 'No se pudo guardar'), 'error') } finally { guardandoDatos.value = false }
@@ -241,6 +251,28 @@ async function guardarNegocio() {
               </VCol>
             </VRow>
             <p class="text-caption text-medium-emphasis mt-2">Los precios nuevos se aplican a los pedidos que se envíen desde ahora.</p>
+
+            <VDivider class="my-6" />
+            <div class="text-subtitle-1 font-weight-medium mb-3"><VIcon icon="qr-code" class="me-2" />Carta digital</div>
+            <VRow>
+              <VCol cols="12" md="8">
+                <ZTextField v-model="datos.slug" label="Link de la carta" prefix="/carta/" :rules="[requiredValidator, slugValido]" class="mb-4" />
+                <div class="d-flex flex-wrap align-center ga-2 mb-4">
+                  <code class="text-body-2">{{ linkCarta }}</code>
+                  <VBtn size="small" variant="text" prepend-icon="copy" @click="copiarLink">Copiar</VBtn>
+                  <VBtn size="small" variant="text" prepend-icon="external-link" :href="linkCarta" target="_blank">Abrir</VBtn>
+                </div>
+                <VRow>
+                  <VCol cols="6"><ZTextField v-model="datos.hora_apertura" label="Pedidos online desde" type="time" /></VCol>
+                  <VCol cols="6"><ZTextField v-model="datos.hora_cierre" label="Hasta" type="time" /></VCol>
+                </VRow>
+                <p class="text-caption text-medium-emphasis">Los QR de cada mesa se imprimen en Salón y mesas → QR de mesas. Este QR general sirve para redes sociales o la puerta.</p>
+              </VCol>
+              <VCol cols="12" md="4" class="text-center">
+                <VImg v-if="qrGeneral" :src="qrGeneral" width="180" class="mx-auto rounded" />
+                <VBtn v-if="qrGeneral" size="small" variant="tonal" prepend-icon="file-down" class="mt-2" :href="qrGeneral" :download="`QR carta ${datos.slug}.png`">Descargar QR</VBtn>
+              </VCol>
+            </VRow>
             <VBtn type="submit" class="mt-2" prepend-icon="save" :loading="guardandoDatos">Guardar</VBtn>
           </VForm>
         </VCardText>

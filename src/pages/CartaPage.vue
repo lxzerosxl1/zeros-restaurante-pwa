@@ -211,6 +211,8 @@ async function toggleDisponible(p: Producto, valor: boolean) {
           >
             <template #title>
               {{ p.nombre }}
+              <VIcon v-if="p.destacado" icon="star" color="warning" size="16" class="ms-1" title="Destacado" />
+              <VChip v-if="p.precio_promo != null" size="x-small" label color="error" class="ms-1" prepend-icon="badge-percent">Promo {{ soles(p.precio_promo) }}</VChip>
               <VChip v-if="p.tipo_menu" size="x-small" label class="ms-1" :color="enMenuHoy(p) ? 'success' : undefined">
                 {{ enMenuHoy(p) ? 'Menú de hoy' : etiquetaMenu(p) }}
               </VChip>

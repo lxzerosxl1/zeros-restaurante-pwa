@@ -27,6 +27,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/carta', component: () => import('@/pages/CartaPage.vue'), meta: { title: 'Carta', ability: { action: 'read', subject: 'Carta' } } },
   { path: '/negocio', component: () => import('@/pages/NegocioPage.vue'), meta: { title: 'Negocio y usuarios', ability: { action: 'manage', subject: 'Negocio' } } },
   { path: '/salon', component: () => import('@/pages/SalonPage.vue'), meta: { title: 'Salón', ability: { action: 'manage', subject: 'Salon' } } },
+  // Carta pública (QR): sin sesión ni menú del personal
+  { path: '/carta/:negocio', component: () => import('@/pages/CartaPublicaPage.vue'), meta: { title: 'Carta', layout: 'blank', public: true } },
+  { path: '/carta/:negocio/m/:token', component: () => import('@/pages/CartaPublicaPage.vue'), meta: { title: 'Carta', layout: 'blank', public: true } },
   { path: '/login', component: () => import('@/pages/LoginPage.vue'), meta: { title: 'Iniciar sesión', layout: 'blank', public: true } },
   { path: '/no-autorizado', component: () => import('@/pages/misc/NotAuthorizedPage.vue'), meta: { title: 'Sin autorización', layout: 'blank' } },
   // Siempre al final: cualquier dirección que no exista muestra la 404

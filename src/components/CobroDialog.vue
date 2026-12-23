@@ -9,6 +9,7 @@ import { crearCliente, listarClientes, type Cliente } from '@/services/clientes'
 import type { Negocio } from '@/services/negocio'
 import { imprimirTicket, textoTicket } from '@/utils/ticket'
 import { soles } from '@/utils/formato'
+import { estadoParaCaja, estiloTipo, etiquetaPedido } from '@/utils/estilosPedido'
 
 /**
  * Cobro de un pedido. Detalle simple tipo boleta (cantidad, producto, subtotal),
@@ -179,6 +180,17 @@ const titulo = computed<string>(() => !props.pedido ? '' : props.pedido.tipo ===
     </div>
 
     <template v-else>
+      <!-- Tipo y estado del pedido -->
+      <div v-if="pedido" class="d-flex flex-wrap ga-2 mb-4">
+        <VChip :color="estiloTipo[pedido.tipo].color" variant="flat" label :prepend-icon="estiloTipo[pedido.tipo].icono">
+          {{ etiquetaPedido(pedido) }}
+        </VChip>
+        <VChip :color="estadoParaCaja(pedido).color" variant="tonal" label :prepend-icon="estadoParaCaja(pedido).icono">
+          {{ estadoParaCaja(pedido).texto }}
+        </VChip>
+        <VChip v-if="pedido.cliente_nombre" variant="outlined" label prepend-icon="user">{{ pedido.cliente_nombre }}</VChip>
+      </div>
+
       <!-- Detalle tipo boleta -->
       <div class="seccion">Detalle</div>
       <div class="boleta">

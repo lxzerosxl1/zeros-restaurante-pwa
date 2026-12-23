@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
-import type { Producto } from '@/services/carta'
+import { precioVigente, type Producto } from '@/services/carta'
 import type { ItemEnvio } from '@/services/pedidos'
 
 /** Carrito del mozo (lo que aún no se envía a cocina). */
@@ -51,7 +51,7 @@ export function useCarrito(precioMenu: Ref<number>, precioDescartable: Ref<numbe
   const quitar = (key: string) => { lineas.value = lineas.value.filter(x => x.key !== key) }
   const vaciar = () => { lineas.value = [] }
 
-  const precioLinea = (l: LineaCarrito): number => (l.tipo === 'menu' ? precioMenu.value : l.producto.precio) * l.cantidad
+  const precioLinea = (l: LineaCarrito): number => (l.tipo === 'menu' ? precioMenu.value : precioVigente(l.producto)) * l.cantidad
 
   /** Cantidad por producto (para mostrar el contador en su card). */
   const cantidades = computed<Record<string, number>>(() => {
