@@ -1,0 +1,45 @@
+# Despliegue en Netlify (ver docs/DESPLIEGUE.md)
+[build]
+  command = "pnpm run build"   # revisa tipos (vue-tsc) y compila con Vite
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# App de una sola página (Vue Router): cualquier ruta abre index.html
+# (incluye /carta/<negocio>/m/<código> de los QR)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# PWA: el service worker y el manifest siempre frescos (para que llegue el aviso de "versión nueva")
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json"
+
+# Archivos con nombre único por versión: caché larga
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Seguridad básica
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
