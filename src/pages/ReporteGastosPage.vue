@@ -14,10 +14,10 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const desde = ref(isoFecha(new Date()))
 const hasta = ref(isoFecha(new Date()))
-const categoriasSel = ref<string[]>([])
+const categoriasSel = ref<string[] | null>([])
 const metodo = ref<'todos' | 'efectivo' | 'yape'>('todos')
 const origen = ref<'todos' | 'caja' | 'aparte'>('todos')
-const proveedor = ref('')
+const proveedor = ref<string | null>('')
 
 const gastos = ref<Gasto[]>([])
 const categorias = ref<CategoriaGasto[]>([])
@@ -40,9 +40,9 @@ async function cargar() {
 watch([negocioId, desde, hasta], cargar, { immediate: true })
 
 const filtrados = computed<Gasto[]>(() => {
-  const q = proveedor.value.trim().toLowerCase()
+  const q = (proveedor.value ?? '').trim().toLowerCase()
   return gastos.value.filter(g =>
-    (!categoriasSel.value.length || (g.categoria_id && categoriasSel.value.includes(g.categoria_id)))
+    (!(categoriasSel.value ?? []).length || (g.categoria_id && (categoriasSel.value ?? []).includes(g.categoria_id)))
     && (metodo.value === 'todos' || (metodo.value === 'yape' ? g.metodo !== 'efectivo' : g.metodo === 'efectivo'))
     && (origen.value === 'todos' || (origen.value === 'caja' ? !!g.caja_id : !g.caja_id))
     && (!q || (g.proveedor ?? '').toLowerCase().includes(q) || (g.descripcion ?? '').toLowerCase().includes(q)))
@@ -70,10 +70,10 @@ const porProveedor = computed(() => agrupar(g => g.proveedor?.trim() || 'Sin pro
 const iconoCat = (nombre: string): string => categorias.value.find(c => c.nombre === nombre)?.icono ?? 'receipt'
 
 const textoFiltros = computed<string>(() => [
-  categoriasSel.value.length ? `Categorías: ${categorias.value.filter(c => categoriasSel.value.includes(c.id)).map(c => c.nombre).join(', ')}` : 'Todas las categorías',
+  (categoriasSel.value ?? []).length ? `Categorías: ${categorias.value.filter(c => (categoriasSel.value ?? []).includes(c.id)).map(c => c.nombre).join(', ')}` : 'Todas las categorías',
   metodo.value === 'todos' ? null : `Método: ${metodo.value === 'yape' ? 'Yape' : 'Efectivo'}`,
   origen.value === 'todos' ? null : origen.value === 'caja' ? 'Solo de caja' : 'Solo pagado aparte',
-  proveedor.value.trim() ? `Búsqueda: "${proveedor.value.trim()}"` : null,
+  (proveedor.value ?? '').trim() ? `Búsqueda: "${(proveedor.value ?? '').trim()}"` : null,
 ].filter(Boolean).join(' · '))
 
 // ---------- Tabla y exportar ----------

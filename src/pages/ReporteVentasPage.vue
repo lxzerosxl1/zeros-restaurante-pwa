@@ -18,7 +18,7 @@ const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 // ---------- Filtros ----------
 const desde = ref(isoFecha(new Date()))
 const hasta = ref(isoFecha(new Date()))
-const tipos = ref<VentaFila['tipo'][]>([])          // vacío = todos
+const tipos = ref<VentaFila['tipo'][] | null>([])          // vacío = todos
 const metodo = ref<'todos' | 'efectivo' | 'yape' | 'fiado'>('todos')
 
 // ---------- Datos ----------
@@ -38,7 +38,7 @@ async function cargar() {
 watch([negocioId, desde, hasta], cargar, { immediate: true })
 
 const filas = computed<VentaFila[]>(() => datos.value.pedidos.filter(f =>
-  (!tipos.value.length || tipos.value.includes(f.tipo))
+  (!(tipos.value ?? []).length || (tipos.value ?? []).includes(f.tipo))
   && (metodo.value === 'todos' || f[metodo.value] > 0)))
 
 // Los cobros de fiado no tienen tipo de pedido: se incluyen salvo que se filtre solo por "fiado"
@@ -48,7 +48,7 @@ const abonos = computed(() => (metodo.value === 'fiado' ? [] : datos.value.abono
 const r = computed(() => resumir(filas.value, abonos.value))
 
 const textoFiltros = computed<string>(() => [
-  tipos.value.length ? `Tipo: ${tipos.value.map(t => nombresTipo[t]).join(', ')}` : 'Todos los tipos',
+  (tipos.value ?? []).length ? `Tipo: ${(tipos.value ?? []).map(t => nombresTipo[t]).join(', ')}` : 'Todos los tipos',
   metodo.value === 'todos' ? 'Todos los métodos' : `Método: ${metodo.value === 'yape' ? 'Yape' : metodo.value === 'fiado' ? 'Fiado' : 'Efectivo'}`,
 ].join(' · '))
 

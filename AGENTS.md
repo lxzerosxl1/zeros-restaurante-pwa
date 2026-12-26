@@ -34,6 +34,7 @@ Sigue estas reglas al escribir código aquí.
 - Lógica reutilizable → `src/composables/useAlgo.ts`. Llamadas al backend → `src/services/`.
 
 ## Estilo de código
+- Campos con `clearable`: al pulsar ✕ Vuetify deja el valor en **`null`** (no `''` ni `[]`). Trátalo con `?? ''` / `?? []`.
 - `<script setup lang="ts">`, Composition API, tipos explícitos en props y datos.
 - Tarjetas de página: `<VCard title="…">` dentro de `<VRow><VCol cols="12" md="6">`.
 - Responsive: probar en 390 px de ancho (el menú pasa a ☰).

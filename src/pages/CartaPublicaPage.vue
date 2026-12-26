@@ -19,7 +19,7 @@ const carta = ref<CartaPublica | null>(null)
 const cargando = ref(true)
 const noExiste = ref(false)
 const error = ref('')
-const busqueda = ref('')
+const busqueda = ref<string | null>('')
 const categoriaSel = ref<string | null>(null)
 
 async function cargar() {
@@ -50,7 +50,7 @@ const segundosHoy = computed(() => productos.value.filter(p => p.en_menu_hoy && 
 const hayMenu = computed<boolean>(() => entradasHoy.value.length > 0 && segundosHoy.value.length > 0)
 const destacados = computed(() => productos.value.filter(p => p.destacado || p.precio_promo != null))
 
-const q = computed<string>(() => busqueda.value.trim().toLowerCase())
+const q = computed<string>(() => (busqueda.value ?? '').trim().toLowerCase())
 const secciones = computed(() => {
   const coincide = (p: ProductoPublico) => !q.value || p.nombre.toLowerCase().includes(q.value) || (p.descripcion ?? '').toLowerCase().includes(q.value)
   const cats = [...(carta.value?.categorias ?? []), { id: '__otros', nombre: 'Otros' }]
