@@ -35,6 +35,20 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // Fotos de productos (Supabase Storage): se descargan una vez y luego cargan al instante
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/productos/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fotos-productos',
+              // Con CORS el navegador cuenta el peso real; sin él reserva varios MB por cada foto
+              fetchOptions: { mode: 'cors', credentials: 'omit' },
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true }, // 300 fotos, 60 días
+            },
+          },
+        ],
       },
     }),
   ],

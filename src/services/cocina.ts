@@ -12,6 +12,7 @@ export interface PlatoCocina {
   pedidoNumero: number
   tipo: 'mesa' | 'para_llevar' | 'delivery'
   destino: string // "Mesa 5" · "Llevar: Juan"
+  imagen_url: string | null
 }
 
 function ok<T>(res: { data: T; error: { message: string } | null }): T {
@@ -21,7 +22,7 @@ function ok<T>(res: { data: T; error: { message: string } | null }): T {
 
 export async function listarCola(negocioId: string): Promise<PlatoCocina[]> {
   const data: any[] = ok(await supabase.from('pedido_items')
-    .select('id, nombre, cantidad, nota, enviado_en, created_at, item_padre_id, pedidos(numero, tipo, cliente_nombre, mesas(numero))')
+    .select('id, nombre, cantidad, nota, enviado_en, created_at, item_padre_id, productos(imagen_url), pedidos(numero, tipo, cliente_nombre, mesas(numero))')
     .eq('negocio_id', negocioId)
     .in('estado', ['enviado', 'preparando'])
     .eq('es_menu', false).eq('es_descartable', false)
@@ -37,6 +38,7 @@ export async function listarCola(negocioId: string): Promise<PlatoCocina[]> {
       id: i.id, nombre: i.nombre, cantidad: i.cantidad, nota: i.nota,
       enviado_en: i.enviado_en, created_at: i.created_at, esDeMenu: !!i.item_padre_id,
       pedidoNumero: p.numero ?? 0, tipo: p.tipo ?? 'mesa', destino,
+      imagen_url: i.productos?.imagen_url ?? null,
     }
   })
 }

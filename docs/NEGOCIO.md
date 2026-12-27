@@ -41,6 +41,9 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 - Pantalla **ordenada por llegada** (el más antiguo primero), pensada para mirarse, no para manipularse.
 - **Única interacción:** 1 toque en el plato cuando sale → pasa a **Listo**
   (para llevar a la mesa, alistar para delivery o para recojo en local).
+- Cada tarjeta muestra la **foto del plato** si el producto tiene una; si no, se ve solo el texto.
+- Arriba, un **resumen** con los **6 platos más pedidos** en ese momento (cantidad y nombre, de mayor a menor),
+  sumando mesas, recojo, delivery y menú. Baja solo al marcar platos como Listo.
 
 ## 5. Comprobantes
 - Por ahora **solo ticket** interno (sin boleta/factura electrónica).

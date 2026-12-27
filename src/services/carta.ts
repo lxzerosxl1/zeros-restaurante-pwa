@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { hoyISO } from '@/utils/formato'
+import { comprimirImagen } from '@/utils/imagen'
 
 /** Precio que se cobra hoy: el de promoción si está vigente (igual que la función SQL enviar_pedido). */
 export const precioVigente = (p: { precio: number; precio_promo: number | null; promo_hasta: string | null }): number =>
@@ -108,11 +109,17 @@ export async function cambiarDisponible(id: string, disponible: boolean): Promis
   ok(await supabase.from('productos').update({ disponible }).eq('id', id))
 }
 
-/** Sube la foto al bucket "productos" (carpeta = negocio) y devuelve su URL pública. */
+/** Límite del bucket "productos" (migración 0002). */
+const MAX_FOTO = 2 * 1024 * 1024
+
+/** Sube la foto (ya comprimida a WebP, máx. 800 px) al bucket "productos" y devuelve su URL pública. */
 export async function subirImagenProducto(negocioId: string, file: File): Promise<string> {
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const foto = await comprimirImagen(file)
+  if (foto.size > MAX_FOTO) throw new Error('No se pudo optimizar esta foto. Prueba con otra de menos de 2 MB.')
+  const ext = foto.type === 'image/webp' ? 'webp' : foto.type === 'image/png' ? 'png' : 'jpg'
   const path = `${negocioId}/${crypto.randomUUID()}.${ext}`
-  ok(await supabase.storage.from('productos').upload(path, file, { contentType: file.type }))
+  // Cada foto tiene nombre único: se puede guardar en caché 1 año sin riesgo
+  ok(await supabase.storage.from('productos').upload(path, foto, { contentType: foto.type, cacheControl: '31536000' }))
   return supabase.storage.from('productos').getPublicUrl(path).data.publicUrl
 }
 

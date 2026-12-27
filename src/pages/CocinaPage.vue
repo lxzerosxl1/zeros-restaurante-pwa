@@ -68,7 +68,20 @@ watch(negocioId, cargar, { immediate: true })
 useCambiosEnVivo(negocioId, ['pedido_items'], cargar)
 
 const visibles = computed<PlatoCocina[]>(() => platos.value.filter(p => !ocultos.value.has(p.id)))
-const totalPlatos = computed<number>(() => visibles.value.reduce((s, p) => s + p.cantidad, 0))
+/** Los 6 platos más pedidos ahora (suma mesas, recojo, delivery y menú), de mayor a menor. */
+const resumen = computed<{ nombre: string; cantidad: number }[]>(() => {
+  const suma = new Map<string, number>()
+  for (const p of visibles.value) suma.set(p.nombre, (suma.get(p.nombre) ?? 0) + p.cantidad)
+  return [...suma].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad).slice(0, 6)
+})
+
+// ---------- Foto del plato ----------
+/** Fotos que no cargaron: su tarjeta se muestra sin foto. */
+const fotosRotas = ref<Set<string>>(new Set())
+const foto = (p: PlatoCocina): string | null => (p.imagen_url && !fotosRotas.value.has(p.imagen_url) ? p.imagen_url : null)
+function fotoRota(url: string | null) {
+  if (url) fotosRotas.value = new Set(fotosRotas.value).add(url)
+}
 
 // ---------- Tiempo de espera ----------
 const ahora = ref(Date.now())
@@ -125,12 +138,16 @@ watch(platos, ps => {
   <ZAlert v-if="!negocioId" type="warning">No tienes un negocio asignado.</ZAlert>
 
   <template v-else>
-    <div class="d-flex align-center flex-wrap ga-3 mb-4">
-      <h4 class="text-h4">Cocina</h4>
-      <VChip color="primary" variant="flat" size="large" label>{{ totalPlatos }} por preparar</VChip>
-      <VSpacer />
+    <div class="cocina__cabecera mb-4">
+      <!-- Resumen: cuántos hay que preparar de cada plato -->
+      <div class="cocina__resumen" role="list" aria-label="Platos más pedidos ahora">
+        <VCard v-for="r in resumen" :key="r.nombre" variant="elevated" elevation="3" class="cocina__badge" role="listitem">
+          <span class="cocina__total text-primary">{{ r.cantidad }}</span>
+          <span class="cocina__producto">{{ r.nombre }}</span>
+        </VCard>
+      </div>
       <VBtn
-        :prepend-icon="sonido ? 'volume-2' : 'volume-x'" :color="sonido ? 'primary' : 'secondary'" variant="tonal"
+        class="cocina__sonido" :prepend-icon="sonido ? 'volume-2' : 'volume-x'" :color="sonido ? 'primary' : 'secondary'" variant="tonal"
         @click="alternarSonido"
       >{{ sonido ? 'Sonido activado' : 'Sin sonido' }}</VBtn>
     </div>
@@ -150,11 +167,16 @@ watch(platos, ps => {
           <VSpacer />
           <span class="text-caption">#{{ p.pedidoNumero }}</span>
         </div>
+        <!-- Foto del plato (si tiene), con el tiempo de espera encima -->
+        <div v-if="foto(p)" class="cocina__foto">
+          <VImg :src="foto(p)!" :alt="p.nombre" height="120" cover eager @error="fotoRota(p.imagen_url)" />
+          <VChip :color="colorEspera(espera(p))" variant="flat" size="small" prepend-icon="clock" class="cocina__espera">{{ espera(p) }} min</VChip>
+        </div>
         <VCardText class="pa-4">
-          <div class="d-flex justify-space-between align-center mb-2">
+          <div v-if="!foto(p) || p.tipo !== 'mesa'" class="d-flex justify-space-between align-center mb-2">
             <span v-if="p.tipo !== 'mesa'" class="text-body-2 font-weight-medium text-truncate me-2">{{ p.destino.split(': ')[1] ?? '' }}</span>
             <VSpacer />
-            <VChip :color="colorEspera(espera(p))" variant="flat" size="small" prepend-icon="clock">{{ espera(p) }} min</VChip>
+            <VChip v-if="!foto(p)" :color="colorEspera(espera(p))" variant="flat" size="small" prepend-icon="clock">{{ espera(p) }} min</VChip>
           </div>
           <div class="cocina__nombre">
             <span v-if="p.cantidad > 1" class="cocina__cantidad">{{ p.cantidad }}×</span>
@@ -181,10 +203,24 @@ watch(platos, ps => {
 </template>
 
 <style scoped>
+.cocina__cabecera { display: flex; align-items: center; gap: 16px; }
+.cocina__resumen { flex: 1; min-inline-size: 0; display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cocina__badge { display: flex; align-items: center; gap: 10px; min-block-size: 60px; padding: 8px 12px; }
+.cocina__total { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.cocina__producto { font-size: 0.95rem; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 1500px) { .cocina__resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .cocina__cabecera { flex-direction: column; align-items: stretch; }
+  .cocina__resumen { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cocina__resumen:empty { display: none; }
+  .cocina__sonido { align-self: flex-end; }
+}
 .cocina__grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .cocina__plato { cursor: pointer; user-select: none; }
 .cocina__tipo { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
 .cocina__destino { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.cocina__foto { position: relative; }
+.cocina__espera { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
 .cocina__nombre { font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
 .cocina__cantidad { font-size: 1.6rem; margin-inline-end: 4px; }
 .cocina__nota { font-size: 1rem; font-weight: 600; display: flex; align-items: center; }

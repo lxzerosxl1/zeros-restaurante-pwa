@@ -122,8 +122,8 @@ async function darDeBaja() {
             <VAvatar rounded size="64" :image="datos.imagen_url" />
             <VBtn variant="tonal" color="error" size="small" prepend-icon="trash" @click="datos.imagen_url = null">Quitar foto</VBtn>
           </div>
-          <ZDropzone v-model="archivos" accept="image/jpeg,image/png,image/webp" :max-size="2">
-            <template #hint>Foto del plato (JPG, PNG o WEBP, máx. 2 MB)</template>
+          <ZDropzone v-model="archivos" accept="image/jpeg,image/png,image/webp" :max-size="10">
+            <template #hint>Foto del plato (JPG, PNG o WEBP). Se optimiza sola al guardar.</template>
           </ZDropzone>
         </VCol>
         <VCol cols="12">
