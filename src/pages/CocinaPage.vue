@@ -231,7 +231,12 @@ watch(platos, ps => {
 .cocina__espera { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
 .cocina__nombre { font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
 .cocina__cantidad { font-size: 1.6rem; margin-inline-end: 4px; }
-.cocina__nota { font-size: 1rem; font-weight: 600; display: flex; align-items: center; }
+/* Nota del plato: morado fijo, distinto del verde/amarillo/rojo de la espera, para que se vea siempre */
+.cocina__nota {
+  display: flex; align-items: flex-start; gap: 4px; padding: 6px 10px; border-radius: 8px;
+  background: #6d28d9; color: #fff; font-size: 1.05rem; font-weight: 700; line-height: 1.3;
+}
+.cocina__nota .v-icon { flex: none; margin-block-start: 1px; }
 
 .cola-enter-active, .cola-leave-active { transition: all 0.25s ease; }
 .cola-enter-from { opacity: 0; transform: translateY(12px); }

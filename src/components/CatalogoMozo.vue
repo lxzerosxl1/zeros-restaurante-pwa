@@ -156,7 +156,7 @@ const seccionesMenu = computed(() => [
       </div>
 
       <div class="catalogo__accion">
-        <VBtn block size="large" prepend-icon="plus" :disabled="!menuCompleto" @click="agregarMenu">
+        <VBtn block size="x-large" rounded="0" prepend-icon="plus" :disabled="!menuCompleto" class="text-none" @click="agregarMenu">
           {{ menuCompleto ? `Agregar menú · ${soles(precioMenu)}` : 'Elige 1 entrada y 1 segundo' }}
         </VBtn>
       </div>
@@ -210,5 +210,14 @@ const seccionesMenu = computed(() => [
   .catalogo-adelante-enter-active, .catalogo-adelante-leave-active,
   .catalogo-atras-enter-active, .catalogo-atras-leave-active { transition: none; }
 }
-.catalogo__accion { position: sticky; inset-block-end: 84px; z-index: 2; margin-block-start: 8px; }
+/* Pegado al borde inferior, justo encima de la barra del carrito (--alto-barra lo pone PedidoPage) */
+.catalogo__accion {
+  position: fixed; z-index: 5;
+  inset-block-end: var(--alto-barra, 0px);
+  padding-block-end: var(--relleno-menu, env(safe-area-inset-bottom)); /* sin carrito: zona de gestos del iPhone */
+  inset-inline-start: var(--v-layout-left, 0px);
+  inset-inline-end: var(--v-layout-right, 0px);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 12%);
+}
 </style>

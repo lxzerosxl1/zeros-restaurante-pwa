@@ -336,7 +336,7 @@ async function cerrar() {
     @guardado="m => { avisar(m); cargar() }"
   />
 
-  <CobroDialog v-model="dialogCobro" :pedido="pedidoSel" :negocio="negocio" :caja-abierta="!!caja" @cambio="cargar" />
+  <CobroDialog v-model="dialogCobro" :pedido="pedidoSel" :negocio="negocio" :caja-abierta="!!caja" @cambio="cargar" @cobrado="m => avisar(`${soles(m)} cobrado`)" />
 
   <!-- Cierre de caja -->
   <ZDialog v-model="dialogCierre" title="Cerrar caja" subtitle="Cuenta el efectivo y compáralo con lo esperado" size="sm" closable>

@@ -190,8 +190,27 @@ const wa = (t: string | null, texto?: string): string => {
   const n = tel(t)
   return `https://wa.me/${n.length === 9 ? `51${n}` : n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`
 }
-const avisoListo = (p: PedidoPasada): string =>
-  `Hola${p.cliente_nombre ? ` ${p.cliente_nombre}` : ''}, tu pedido #${p.numero} de ${negocioActual.value?.negocio ?? 'el restaurante'} ya está listo para recoger.`
+/** Lo que pidió el cliente, una línea por producto: "2× Lomo saltado", "1× Menú: Sopa de casa + Arroz con pollo". */
+function lineasPedido(p: PedidoPasada): string[] {
+  const vivos = p.platos.filter(i => !i.es_descartable && i.estado !== 'anulado')
+  return vivos.filter(i => !i.item_padre_id).map(i => {
+    const nombre = i.es_menu
+      ? `Menú: ${vivos.filter(h => h.item_padre_id === i.id).map(h => h.nombre).join(' + ') || i.nombre}`
+      : i.nombre
+    return `${i.cantidad}× ${nombre}`
+  })
+}
+/** Mensaje de WhatsApp para avisar que el pedido de recojo está listo, con la lista de lo que pidió. */
+const avisoListo = (p: PedidoPasada): string => {
+  const lista = lineasPedido(p)
+  const local = negocioActual.value?.negocio ?? 'el restaurante'
+  return [
+    `Hola${p.cliente_nombre ? ` ${p.cliente_nombre}` : ''}, en ${local} ya está listo tu pedido para recoger:`,
+    ...lista.map(l => `• ${l}`),
+    '',
+    '¡Te esperamos!',
+  ].join('\n')
+}
 const mapa = (d: string | null): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d ?? '')}`
 
 async function salir() {

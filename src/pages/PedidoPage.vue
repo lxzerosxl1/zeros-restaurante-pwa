@@ -17,6 +17,7 @@ import CobroDialog from '@/components/CobroDialog.vue'
 import { ability } from '@/plugins/ability'
 import { cajaAbierta, type PedidoCaja } from '@/services/caja'
 import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
+import { listarClientesConocidos, type ClienteConocido } from '@/services/clientes'
 
 /**
  * Toma de pedido del mozo. Abre con:
@@ -42,6 +43,36 @@ const catalogoListo = ref(false)
 const enviando = ref(false)
 const hoja = ref(false)
 const clienteNombre = ref('')
+
+// ---------- Autocompletar del nombre (recojo y delivery) ----------
+const conocidos = ref<ClienteConocido[]>([])
+const cargandoConocidos = ref(false)
+let conocidosCargados = false
+const nombresConocidos = computed<string[]>(() => conocidos.value.map(c => c.nombre))
+/** Se cargan una vez, la primera vez que se abre el carrito de un pedido para llevar nuevo. */
+async function cargarConocidos() {
+  if (conocidosCargados || !negocioId.value) return
+  conocidosCargados = true
+  cargandoConocidos.value = true
+  try {
+    conocidos.value = await listarClientesConocidos(negocioId.value)
+  } catch {
+    conocidosCargados = false // sin sugerencias: igual se puede escribir el nombre
+  } finally {
+    cargandoConocidos.value = false
+  }
+}
+/** Al elegir un cliente conocido, llena teléfono y dirección si aún están vacíos (se pueden cambiar). */
+function elegirCliente(v: string | null) {
+  clienteNombre.value = v ?? '' // con la ✕ llega null
+  const c = conocidos.value.find(x => x.nombre === v)
+  if (!c) return
+  entrega.value.telefono ||= c.telefono
+  if (esDelivery.value) {
+    entrega.value.direccion ||= c.direccion
+    entrega.value.referencia ||= c.referencia
+  }
+}
 const entrega = ref({ telefono: '', direccion: '', referencia: '' })
 const aviso = ref({ show: false, text: '', color: 'success' })
 const avisar = (text: string, color = 'success') => { aviso.value = { show: true, text, color } }
@@ -57,6 +88,10 @@ const {
   lineas, agregarProducto, agregarMenu, cambiarCantidad, quitar, vaciar,
   precioLinea, cantidades, pedidas, unidades, descartables, total, paraEnvio,
 } = useCarrito(precioMenu, precioDescartable, paraLlevar)
+/** Barra del carrito (64 px + zona de gestos del iPhone) y botón del menú, ambos pegados abajo: CatalogoMozo los lee. */
+const estiloBarras = computed(() => (lineas.value.length
+  ? { '--alto-barra': 'calc(64px + env(safe-area-inset-bottom))', '--relleno-menu': '0px' }
+  : { '--alto-barra': '0px', '--relleno-menu': 'env(safe-area-inset-bottom)' }))
 
 // ---------- Carga ----------
 async function cargarCatalogo() {
@@ -153,6 +188,8 @@ watch(dialogCobro, async abierto => {
   if (pedido.value?.estado === 'pagado' && pedido.value.tipo === 'mesa') router.push('/mesas')
 })
 
+watch(hoja, abierta => { if (abierta && paraLlevar.value && !pedido.value) cargarConocidos() })
+
 // ---------- Enviar ----------
 /** ¿El plato lo prepara cocina? (las gaseosas, por ejemplo, no). */
 const vaACocina = (p: Producto): boolean => p.prepara_cocina !== false
@@ -169,14 +206,10 @@ const algoACocina = computed<boolean>(() =>
   lineas.value.some(l => (l.tipo === 'menu' ? vaACocina(l.entrada) || vaACocina(l.segundo) : vaACocina(l.producto))))
 
 const faltaNombre = computed<boolean>(() => paraLlevar.value && !pedido.value && !clienteNombre.value.trim())
-const faltaDireccion = computed<boolean>(() => esDelivery.value && !pedido.value && !entrega.value.direccion.trim())
-const faltaTelefono = computed<boolean>(() => esDelivery.value && !pedido.value && !entrega.value.telefono.trim())
 
 async function enviar() {
   if (!lineas.value.length) return
   if (faltaNombre.value) return avisar('Escribe el nombre del cliente', 'warning')
-  if (faltaTelefono.value) return avisar('Escribe el teléfono del cliente', 'warning')
-  if (faltaDireccion.value) return avisar('Escribe la dirección de entrega', 'warning')
   const esNuevo = !pedido.value
   const conCocina = algoACocina.value
   enviando.value = true
@@ -208,7 +241,7 @@ async function enviar() {
 <template>
   <ZAlert v-if="!negocioId" type="warning">No tienes un negocio asignado.</ZAlert>
 
-  <div v-else class="pedido">
+  <div v-else class="pedido" :style="estiloBarras">
     <!-- Encabezado -->
     <VCard class="mb-4">
       <VCardItem>
@@ -288,7 +321,7 @@ async function enviar() {
 
     <!-- Barra del carrito -->
     <div v-if="lineas.length" class="pedido__barra">
-      <VBtn block size="x-large" color="primary" class="text-none" @click="hoja = true">
+      <VBtn block size="x-large" color="primary" rounded="0" class="text-none" @click="hoja = true">
         <VIcon icon="shopping-cart" class="me-2" />
         {{ unidades }} por enviar · {{ soles(total) }}
         <VIcon icon="chevron-up" class="ms-2" />
@@ -304,13 +337,18 @@ async function enviar() {
       </template>
       <VCardText class="pt-5" style="max-block-size: 60vh; overflow-y: auto">
         <template v-if="paraLlevar && !pedido">
-          <ZTextField v-model="clienteNombre" label="Nombre del cliente" prepend-inner-icon="user" class="mb-3" :error="faltaNombre" hide-details />
+          <!-- Autocompletar: clientes que ya pidieron para llevar o tienen fiado; al elegir, llena teléfono y dirección -->
+          <ZCombobox
+            :model-value="clienteNombre" :items="nombresConocidos" label="Nombre del cliente" placeholder="Busca o escribe un nombre"
+            prepend-inner-icon="user" class="mb-3" :error="faltaNombre" :loading="cargandoConocidos" hide-details clearable
+            auto-select-first @update:model-value="elegirCliente"
+          />
           <ZTextField
-            v-model="entrega.telefono" :label="esDelivery ? 'Teléfono' : 'Teléfono (opcional, para avisar que está listo)'"
-            type="tel" prepend-inner-icon="phone" class="mb-3" :error="faltaTelefono" hide-details
+            v-model="entrega.telefono" label="Teléfono (opcional)"
+            type="tel" prepend-inner-icon="phone" class="mb-3" hide-details
           />
           <template v-if="esDelivery">
-            <ZTextField v-model="entrega.direccion" label="Dirección de entrega" prepend-inner-icon="map-pin" class="mb-3" :error="faltaDireccion" hide-details />
+            <ZTextField v-model="entrega.direccion" label="Dirección de entrega (opcional)" prepend-inner-icon="map-pin" class="mb-3" hide-details />
             <ZTextField v-model="entrega.referencia" label="Referencia" placeholder="Frente al parque, puerta azul…" prepend-inner-icon="milestone" class="mb-3" hide-details />
           </template>
         </template>
@@ -359,18 +397,22 @@ async function enviar() {
     </VCard>
   </VBottomSheet>
 
-  <CobroDialog v-model="dialogCobro" :pedido="pedidoCaja" :negocio="negocio" :caja-abierta="hayCaja" @cambio="cargarPedido" />
+  <CobroDialog v-model="dialogCobro" :pedido="pedidoCaja" :negocio="negocio" :caja-abierta="hayCaja" @cambio="cargarPedido" @cobrado="m => avisar(`${soles(m)} cobrado`)" />
 
   <VSnackbar v-model="aviso.show" :color="aviso.color" location="top" :timeout="1500">{{ aviso.text }}</VSnackbar>
 </template>
 
 <style scoped>
-.pedido { padding-block-end: 96px; }
-/* Fija al fondo de la pantalla; --v-layout-left/right = ancho del menú lateral (Vuetify) */
+/* Espacio para que la barra del carrito y el botón del menú (CatalogoMozo) no tapen las últimas cards */
+.pedido { padding-block-end: calc(var(--alto-barra) + 72px + var(--relleno-menu)); }
+/* Pegada al borde inferior de la pantalla, de lado a lado; --v-layout-left/right = ancho del menú lateral (Vuetify).
+   --alto-barra (alto del carrito, 0 sin él) lo usa CatalogoMozo para poner el botón del menú justo encima. */
 .pedido__barra {
   position: fixed; z-index: 5;
-  inset-block-end: calc(12px + env(safe-area-inset-bottom));
-  inset-inline-start: calc(var(--v-layout-left, 0px) + 16px);
-  inset-inline-end: calc(var(--v-layout-right, 0px) + 16px);
+  inset-block-end: 0;
+  inset-inline-start: var(--v-layout-left, 0px);
+  inset-inline-end: var(--v-layout-right, 0px);
+  padding-block-end: env(safe-area-inset-bottom);
+  background: rgb(var(--v-theme-primary));
 }
 </style>

@@ -32,7 +32,9 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 - La barra **"N por enviar · S/ total"** queda **fija abajo** de la pantalla.
 - Botón **Para llevar** con 2 opciones:
   - **Recojo en local**: pide el nombre del cliente.
-  - **Delivery**: pide nombre, **teléfono**, **dirección** y referencia (salen en el ticket).
+  - **Delivery**: pide nombre (obligatorio); teléfono, dirección y referencia son opcionales (salen en el ticket).
+  - El **nombre se autocompleta** con clientes que ya pidieron para llevar (últimos 6 meses) o tienen fiado; al elegirlo
+    se llenan su último teléfono y dirección (editables).
   Ambos cobran descartable.
 
 ## 4. Cocina

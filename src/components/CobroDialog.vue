@@ -17,7 +17,8 @@ import { estadoParaCaja, estiloTipo, etiquetaPedido } from '@/utils/estilosPedid
  */
 const props = defineProps<{ pedido: PedidoCaja | null; negocio: Negocio | null; cajaAbierta: boolean }>()
 const open = defineModel<boolean>({ default: false })
-const emit = defineEmits<{ cambio: [] }>()
+/** cobrado: se cerró solo, sin la pantalla «Cobrado» (impresión apagada); el padre avisa con el monto. */
+const emit = defineEmits<{ cambio: []; cobrado: [monto: number] }>()
 
 interface LineaPago {
   metodo: MetodoPago
@@ -141,9 +142,16 @@ async function cobrar() {
       })
     }
     await cobrarPedido(props.pedido.id, lista)
-    cobrado.value = true
     emit('cambio')
-    if (autoImprimir.value) await imprimir()
+    if (autoImprimir.value) {
+      // Con impresión: se muestra «Cobrado» con el botón para reimprimir
+      cobrado.value = true
+      await imprimir()
+    } else {
+      // Sin impresión: se cierra directo y el padre muestra un aviso
+      emit('cobrado', total.value)
+      open.value = false
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo cobrar'
   } finally {
