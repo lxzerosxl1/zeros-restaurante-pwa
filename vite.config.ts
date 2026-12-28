@@ -38,6 +38,16 @@ export default defineConfig({
         // Fotos de productos (Supabase Storage): se descargan una vez y luego cargan al instante
         runtimeCaching: [
           {
+            // Fuentes de la carta (utils/fuentesCarta.ts): funcionan sin conexión después de la primera vez
+            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fuentes-google',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/productos/'),
             handler: 'CacheFirst',
             options: {

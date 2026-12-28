@@ -12,6 +12,7 @@ import { hoyISO, soles } from '@/utils/formato'
 import ProductoDialog from '@/components/ProductoDialog.vue'
 import StockDialog from '@/components/StockDialog.vue'
 import MenuHoyDialog from '@/components/MenuHoyDialog.vue'
+import CartaFotoDialog from '@/components/CartaFotoDialog.vue'
 import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Carta: categorías (izquierda) y productos (derecha). Admin edita; cocina y caja marcan agotados. */
@@ -151,6 +152,7 @@ function abrirStock(p: Producto) {
 
 // ---------- Menú de hoy ----------
 const dialogMenu = ref(false)
+const dialogFoto = ref(false)
 const enMenuHoy = (p: Producto): boolean => p.menu_fecha === hoyISO()
 const etiquetaMenu = (p: Producto): string => p.tipo_menu === 'entrada' ? 'Entrada (menú)' : 'Segundo (menú)'
 
@@ -207,8 +209,9 @@ async function toggleDisponible(p: Producto, valor: boolean) {
     <VCol cols="12" md="8">
       <VCard :title="categoriaSel ? nombreCategoria(categoriaSel) : 'Productos'">
         <template #append>
-          <div class="d-flex ga-2">
+          <div class="d-flex flex-wrap justify-end ga-2">
             <VBtn v-if="puedeEditar" variant="tonal" color="secondary" prepend-icon="soup" @click="dialogMenu = true">Menú de hoy</VBtn>
+            <VBtn v-if="puedeEditar" variant="tonal" color="secondary" prepend-icon="image-down" @click="dialogFoto = true">Exportar carta en foto</VBtn>
             <VBtn v-if="puedeEditar" prepend-icon="plus" @click="nuevoProducto">Nuevo</VBtn>
           </div>
         </template>
@@ -298,6 +301,8 @@ async function toggleDisponible(p: Producto, valor: boolean) {
   <StockDialog v-model="dialogStock" :producto="productoStock" @guardado="onGuardado" />
 
   <MenuHoyDialog v-model="dialogMenu" :productos="productos" :negocio-id="negocioId" @guardado="onGuardado" />
+
+  <CartaFotoDialog v-model="dialogFoto" :productos="productos" :categorias="categorias" :negocio-id="negocioId" />
 
   <VSnackbar v-model="aviso.show" :color="aviso.color" location="bottom end" :timeout="3000">{{ aviso.text }}</VSnackbar>
 </template>

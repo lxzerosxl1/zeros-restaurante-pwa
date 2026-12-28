@@ -36,8 +36,9 @@ _Última actualización: 28/12/2026_
 | Fase 0: despliegue en Netlify | Hecho |
 | Fase 1: carta pública y QR por mesa | Hecho |
 | Rediseño de la carta pública, fotos livianas, mejoras de Cocina | Hecho, falta prueba real |
-| Productos que no pasan por cocina (0018) | Hecho, falta comprobar el SQL y prueba real |
-| Stock, fases A y B (0019) | Hecho, falta comprobar el SQL y prueba real |
+| Productos que no pasan por cocina (0018) | Hecho, SQL ejecutado, falta prueba real |
+| Stock, fases A y B (0019) | Hecho, SQL ejecutado, falta prueba real |
+| Carta pública estilo pizarra (crema, verde, amarillo) y "Exportar carta en foto" para el estado de WhatsApp | Hecho 28/12, falta prueba real |
 | **Fase 2: cuentas de cliente y "Mi código"** | **Siguiente** |
 | Fase 3: pedidos online de recojo | Pendiente |
 | Fase 4: delivery online por tramos | Pendiente |
