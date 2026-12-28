@@ -60,6 +60,15 @@ export function useCarrito(precioMenu: Ref<number>, precioDescartable: Ref<numbe
     return r
   })
 
+  /** Unidades de cada producto en el carrito, contando también los platos dentro de menús (para comparar con el stock). */
+  const pedidas = computed<Record<string, number>>(() => {
+    const r: Record<string, number> = {}
+    for (const l of lineas.value) {
+      for (const p of l.tipo === 'menu' ? [l.entrada, l.segundo] : [l.producto]) r[p.id] = (r[p.id] ?? 0) + l.cantidad
+    }
+    return r
+  })
+
   const unidades = computed<number>(() => lineas.value.reduce((s, l) => s + l.cantidad, 0))
   const descartables = computed<number>(() => !paraLlevar.value ? 0 : lineas.value.reduce(
     (s, l) => s + (l.tipo === 'menu' || l.producto.lleva_descartable ? l.cantidad : 0), 0))
@@ -72,6 +81,6 @@ export function useCarrito(precioMenu: Ref<number>, precioDescartable: Ref<numbe
 
   return {
     lineas, agregarProducto, agregarMenu, cambiarCantidad, quitar, vaciar,
-    precioLinea, cantidades, unidades, descartables, subtotal, total, paraEnvio,
+    precioLinea, cantidades, pedidas, unidades, descartables, subtotal, total, paraEnvio,
   }
 }

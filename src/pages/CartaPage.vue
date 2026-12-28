@@ -2,18 +2,20 @@
 import { computed, ref, watch } from 'vue'
 import { requiredValidator } from '@zeros/ui'
 import { useSession } from '@/composables/useSession'
+import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { ability } from '@/plugins/ability'
 import {
-  cambiarDisponible, eliminarCategoria, guardarCategoria, listarCategorias, listarProductos,
+  cambiarDisponible, eliminarCategoria, guardarCategoria, listarCategorias, listarProductos, stockDe,
   type Categoria, type CategoriaInput, type Producto,
 } from '@/services/carta'
 import { hoyISO, soles } from '@/utils/formato'
 import ProductoDialog from '@/components/ProductoDialog.vue'
+import StockDialog from '@/components/StockDialog.vue'
 import MenuHoyDialog from '@/components/MenuHoyDialog.vue'
 import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /** Carta: categorías (izquierda) y productos (derecha). Admin edita; cocina y caja marcan agotados. */
-const { negocioActual } = useSession()
+const { negocioActual, rol } = useSession()
 const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const puedeEditar = computed<boolean>(() => ability.can({ action: 'manage', subject: 'Carta' }))
@@ -49,6 +51,7 @@ async function cargar() {
   }
 }
 watch(negocioId, cargar, { immediate: true })
+useCambiosEnVivo(negocioId, ['productos'], cargar) // el stock baja con cada pedido
 
 // ---------- Filtros ----------
 const conteo = computed<Record<string, number>>(() => {
@@ -134,6 +137,18 @@ async function onGuardado(mensaje: string) {
   await cargar()
 }
 
+// ---------- Stock ----------
+const dialogStock = ref(false)
+const productoStock = ref<Producto | null>(null)
+/** Admin y caja: todo. Cocina: solo los platos que prepara. */
+const puedeStock = (p: Producto): boolean => puedeAgotar.value && (rol.value !== 'cocina' || p.prepara_cocina !== false)
+const colorStock = (n: number | null): string | undefined => (n == null ? undefined : n <= 0 ? 'error' : n <= 5 ? 'warning' : 'success')
+
+function abrirStock(p: Producto) {
+  productoStock.value = p
+  dialogStock.value = true
+}
+
 // ---------- Menú de hoy ----------
 const dialogMenu = ref(false)
 const enMenuHoy = (p: Producto): boolean => p.menu_fecha === hoyISO()
@@ -206,7 +221,7 @@ async function toggleDisponible(p: Producto, valor: boolean) {
         <VList lines="two">
           <VListItem
             v-for="p in filtrados" :key="p.id" :title="p.nombre"
-            :subtitle="p.descripcion || nombreCategoria(p.categoria_id)"
+            :subtitle="`${p.prepara_cocina === false ? 'No va a cocina · ' : ''}${p.descripcion || nombreCategoria(p.categoria_id)}`"
             :class="{ 'opacity-60': !p.disponible }" @click="editarProducto(p)"
           >
             <template #title>
@@ -224,7 +239,14 @@ async function toggleDisponible(p: Producto, valor: boolean) {
             </template>
             <template #append>
               <div class="d-flex align-center ga-2">
-                <span class="font-weight-medium text-no-wrap">{{ soles(p.precio) }}</span>
+                <div class="d-flex flex-column align-end ga-1">
+                  <span class="font-weight-medium text-no-wrap">{{ soles(p.precio) }}</span>
+                  <VChip
+                    v-if="puedeStock(p)" size="small" label :color="colorStock(stockDe(p))" prepend-icon="package"
+                    title="Indicar stock" @click.stop="abrirStock(p)"
+                  >{{ stockDe(p) ?? 'Stock' }}</VChip>
+                  <VChip v-else-if="stockDe(p) != null" size="small" label :color="colorStock(stockDe(p))" prepend-icon="package">{{ stockDe(p) }}</VChip>
+                </div>
                 <ZSwitch
                   v-if="puedeAgotar" :model-value="p.disponible" color="success" density="compact" hide-details inset
                   :title="p.disponible ? 'Disponible' : 'Agotado'"
@@ -272,6 +294,8 @@ async function toggleDisponible(p: Producto, valor: boolean) {
     v-model="dialogProd" :producto="productoSel" :categorias="categorias" :negocio-id="negocioId"
     :categoria-inicial="categoriaSel" @guardado="onGuardado"
   />
+
+  <StockDialog v-model="dialogStock" :producto="productoStock" @guardado="onGuardado" />
 
   <MenuHoyDialog v-model="dialogMenu" :productos="productos" :negocio-id="negocioId" @guardado="onGuardado" />
 

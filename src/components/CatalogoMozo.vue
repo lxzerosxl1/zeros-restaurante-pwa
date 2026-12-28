@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { precioVigente, type Categoria, type Producto } from '@/services/carta'
+import { precioVigente, stockDe, type Categoria, type Producto } from '@/services/carta'
 import { hoyISO, soles } from '@/utils/formato'
 
 /**
@@ -13,6 +13,8 @@ const props = defineProps<{
   productos: Producto[]
   precioMenu: number
   cantidades: Record<string, number>
+  /** Unidades en el carrito, incluidos los platos de menús. */
+  pedidas: Record<string, number>
 }>()
 const emit = defineEmits<{
   agregarProducto: [producto: Producto]
@@ -45,6 +47,17 @@ const productosVista = computed<Producto[]>(() => {
 })
 const tituloVista = computed<string>(() =>
   vista.value === MENU ? 'Menú' : tarjetas.value.find(t => t.id === vista.value)?.nombre ?? '')
+
+// ---------- Stock (solo avisa: nunca impide vender) ----------
+/** Aviso si queda poco. Los platos con límite del día avisan siempre; las gaseosas, desde 5 unidades. */
+function avisoStock(p: Producto): { texto: string; color: string } | null {
+  const stock = stockDe(p)
+  if (stock == null || !p.disponible) return null
+  if (stock <= 0) return { texto: 'Sin stock', color: 'error' }
+  const queda = stock - (props.pedidas[p.id] ?? 0)
+  if (queda <= 0) return { texto: 'Ya no quedan más', color: 'error' }
+  return p.stock_fecha || queda <= 5 ? { texto: queda === 1 ? 'Queda 1' : `Quedan ${queda}`, color: 'warning' } : null
+}
 
 // ---------- Menú ----------
 const entradaSel = ref<Producto | null>(null)
@@ -135,6 +148,7 @@ const seccionesMenu = computed(() => [
                   <span class="text-body-1 font-weight-medium">{{ p.nombre }}</span>
                 </div>
                 <VChip v-if="!p.disponible" color="error" size="x-small" label class="mt-1">Agotado</VChip>
+                <VChip v-if="avisoStock(p)" :color="avisoStock(p)!.color" size="small" variant="flat" label class="mt-1">{{ avisoStock(p)!.texto }}</VChip>
               </VCardText>
             </VCard>
           </VCol>
@@ -166,6 +180,7 @@ const seccionesMenu = computed(() => [
               <span v-if="precioVigente(p) < p.precio" class="text-caption text-decoration-line-through text-medium-emphasis ms-1">{{ soles(p.precio) }}</span>
             </div>
             <VChip v-if="!p.disponible" color="error" size="x-small" label class="mt-1">Agotado</VChip>
+            <VChip v-if="avisoStock(p)" :color="avisoStock(p)!.color" size="small" variant="flat" label class="mt-1">{{ avisoStock(p)!.texto }}</VChip>
           </VCardText>
         </VCard>
       </VCol>

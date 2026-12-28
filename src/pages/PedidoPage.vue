@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { useCarrito } from '@/composables/useCarrito'
-import { listarCategorias, listarProductos, type Categoria, type Producto } from '@/services/carta'
+import { listarCategorias, listarProductos, stockDe, type Categoria, type Producto } from '@/services/carta'
 import { obtenerNegocio, type Negocio } from '@/services/negocio'
 import { cambiarEstadoMesa, obtenerMesa, type Mesa } from '@/services/salon'
 import {
@@ -55,7 +55,7 @@ const precioDescartable = computed<number>(() => negocio.value?.precio_descartab
 
 const {
   lineas, agregarProducto, agregarMenu, cambiarCantidad, quitar, vaciar,
-  precioLinea, cantidades, unidades, descartables, total, paraEnvio,
+  precioLinea, cantidades, pedidas, unidades, descartables, total, paraEnvio,
 } = useCarrito(precioMenu, precioDescartable, paraLlevar)
 
 // ---------- Carga ----------
@@ -141,7 +141,7 @@ const pedidoCaja = computed<PedidoCaja | null>(() => pedido.value
   : null)
 
 async function abrirCobro() {
-  if (lineas.value.length) return avisar('Primero envía a cocina lo que está en el carrito', 'warning')
+  if (lineas.value.length) return avisar('Primero envía lo que está en el carrito', 'warning')
   try { hayCaja.value = !!(await cajaAbierta(negocioId.value)) } catch { hayCaja.value = false }
   dialogCobro.value = true
 }
@@ -154,6 +154,20 @@ watch(dialogCobro, async abierto => {
 })
 
 // ---------- Enviar ----------
+/** ¿El plato lo prepara cocina? (las gaseosas, por ejemplo, no). */
+const vaACocina = (p: Producto): boolean => p.prepara_cocina !== false
+/** Productos de la línea que piden más de lo que queda. Solo avisa: igual se puede enviar. */
+function faltaStock(l: { tipo: 'menu'; entrada: Producto; segundo: Producto } | { tipo: 'producto'; producto: Producto }): string[] {
+  return (l.tipo === 'menu' ? [l.entrada, l.segundo] : [l.producto]).flatMap(p => {
+    const stock = stockDe(productos.value.find(x => x.id === p.id) ?? p) // el stock al día, no el de cuando se agregó
+    if (stock == null || (pedidas.value[p.id] ?? 0) <= stock) return []
+    const texto = stock <= 0 ? 'Sin stock' : stock === 1 ? 'Solo queda 1' : `Solo quedan ${stock}`
+    return [l.tipo === 'menu' ? `${p.nombre}: ${texto.toLowerCase()}` : texto]
+  })
+}
+const algoACocina = computed<boolean>(() =>
+  lineas.value.some(l => (l.tipo === 'menu' ? vaACocina(l.entrada) || vaACocina(l.segundo) : vaACocina(l.producto))))
+
 const faltaNombre = computed<boolean>(() => paraLlevar.value && !pedido.value && !clienteNombre.value.trim())
 const faltaDireccion = computed<boolean>(() => esDelivery.value && !pedido.value && !entrega.value.direccion.trim())
 const faltaTelefono = computed<boolean>(() => esDelivery.value && !pedido.value && !entrega.value.telefono.trim())
@@ -164,6 +178,7 @@ async function enviar() {
   if (faltaTelefono.value) return avisar('Escribe el teléfono del cliente', 'warning')
   if (faltaDireccion.value) return avisar('Escribe la dirección de entrega', 'warning')
   const esNuevo = !pedido.value
+  const conCocina = algoACocina.value
   enviando.value = true
   try {
     const id = await enviarPedido({
@@ -179,7 +194,7 @@ async function enviar() {
     hoja.value = false
     clienteNombre.value = ''
     entrega.value = { telefono: '', direccion: '', referencia: '' }
-    avisar('Pedido enviado a cocina')
+    avisar(conCocina ? 'Pedido enviado a cocina' : 'Pedido registrado')
     if (route.query.id !== id) await router.replace({ path: '/pedido', query: { id } })
     else await cargarPedido()
   } catch (e) {
@@ -266,7 +281,7 @@ async function enviar() {
     <EsqueletoTarjetas v-if="!catalogoListo" :cantidad="8" :alto="130" />
     <CatalogoMozo
       v-else
-      :categorias="categorias" :productos="productos" :precio-menu="precioMenu" :cantidades="cantidades"
+      :categorias="categorias" :productos="productos" :precio-menu="precioMenu" :cantidades="cantidades" :pedidas="pedidas"
       @agregar-producto="p => { agregarProducto(p); avisar(`+1 ${p.nombre}`) }"
       @agregar-menu="(e, s) => { agregarMenu(e, s); avisar('Menú agregado') }"
     />
@@ -283,7 +298,7 @@ async function enviar() {
 
   <!-- Carrito -->
   <VBottomSheet v-model="hoja" inset>
-    <VCard title="Por enviar a cocina">
+    <VCard :title="algoACocina ? 'Por enviar a cocina' : 'Por registrar'">
       <template #append>
         <VBtn variant="text" color="error" size="small" prepend-icon="trash" @click="vaciar(); hoja = false">Vaciar</VBtn>
       </template>
@@ -304,6 +319,10 @@ async function enviar() {
             <div class="flex-grow-1">
               <div class="text-body-1 font-weight-medium">{{ l.tipo === 'menu' ? 'Menú' : l.producto.nombre }}</div>
               <div v-if="l.tipo === 'menu'" class="text-caption">{{ l.entrada.nombre }} + {{ l.segundo.nombre }}</div>
+              <VChip v-else-if="!vaACocina(l.producto)" size="x-small" label color="info">
+                {{ paraLlevar ? 'No va a cocina' : 'Llévalo tú' }}
+              </VChip>
+              <div v-for="t in faltaStock(l)" :key="t" class="text-caption font-weight-bold text-error">{{ t }}</div>
             </div>
             <VBtn icon="minus" size="x-small" variant="tonal" @click="cambiarCantidad(l.key, -1)" />
             <span class="text-body-1 font-weight-bold" style="min-inline-size: 20px; text-align: center">{{ l.cantidad }}</span>
@@ -321,7 +340,7 @@ async function enviar() {
               density="compact" hide-details class="mt-1"
             />
           </template>
-          <ZTextField v-else v-model="l.nota" placeholder="Nota para cocina (sin cebolla…)" density="compact" hide-details class="mt-1" />
+          <ZTextField v-else v-model="l.nota" :placeholder="vaACocina(l.producto) ? 'Nota para cocina (sin cebolla…)' : 'Nota (helada, sin helar…)'" density="compact" hide-details class="mt-1" />
         </div>
         <div v-if="descartables" class="d-flex justify-space-between text-body-2 mb-2">
           <span><VIcon icon="package" size="16" class="me-1" />{{ descartables }} × Descartable para llevar</span>
@@ -334,7 +353,7 @@ async function enviar() {
       </VCardText>
       <VCardActions class="pa-4">
         <VBtn block size="large" variant="flat" color="primary" prepend-icon="send" :loading="enviando" @click="enviar">
-          Enviar a cocina
+          {{ algoACocina ? 'Enviar a cocina' : 'Registrar pedido' }}
         </VBtn>
       </VCardActions>
     </VCard>

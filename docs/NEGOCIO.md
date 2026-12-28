@@ -37,11 +37,14 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 
 ## 4. Cocina
 - Cada producto se prepara y sale **listo para entregar**.
+- **Productos que no pasan por cocina** (p. ej. gaseosa de 1 L): en Carta se apaga **"Se prepara en cocina"**.
+  Cocina no los ve; el mozo los lleva directo y quedan **Entregados** al registrar el pedido. Se cobran normal.
 - Un menú llega **desglosado**: 1 entrada + 1 segundo, como platos separados.
 - Pantalla **ordenada por llegada** (el más antiguo primero), pensada para mirarse, no para manipularse.
 - **Única interacción:** 1 toque en el plato cuando sale → pasa a **Listo**
   (para llevar a la mesa, alistar para delivery o para recojo en local).
 - Cada tarjeta muestra la **foto del plato** si el producto tiene una; si no, se ve solo el texto.
+- Botón **"Quedan pocos"**: cocina indica cuántas porciones quedan de un plato (ver §18).
 - Arriba, un **resumen** con los **6 platos más pedidos** en ese momento (cantidad y nombre, de mayor a menor),
   sumando mesas, recojo, delivery y menú. Baja solo al marcar platos como Listo.
 
@@ -56,6 +59,7 @@ Si algo cambia en el negocio, se actualiza aquí primero.
   a precio 0: la entrada y el segundo. **Cocina ve los hijos**; caja cobra el ítem padre.
 - El descartable es un ítem con `es_descartable = true` (no va a cocina).
 - `productos.lleva_descartable` (default true; false en bebidas) decide qué productos suman descartable.
+- `productos.prepara_cocina` (default true): si es false, el ítem entra como `entregado` (trigger `t_items_sin_cocina`).
 
 ## 6. Pantallas por rol (inicio)
 - **Admin** → **Dashboard** · **Mozo** → **Mesas** · **Cocina** → **Cocina** · **Caja** → **Caja**.
@@ -197,3 +201,15 @@ Si algo cambia en el negocio, se actualiza aquí primero.
   **Destacado** y **Precio de promoción + fecha fin** en cada producto.
 - La **promoción vigente también se cobra** en los pedidos del mozo (enviar_pedido usa el precio de promo).
 - `VITE_PUBLIC_URL` en `.env` define la dirección de los QR al publicar (vacío = dirección actual).
+
+## 18. Stock (opcional por producto)
+- **Sin stock indicado = sin límite.** Se indica en Carta (chip "Stock") o, en cocina, con **"Quedan pocos"**.
+- **No pasa por cocina (gaseosas):** unidades que continúan día a día. Las ajustan **admin y caja**.
+- **Platos de cocina:** porciones que quedan para **pedidos nuevos**; valen **solo ese día**. También las ajusta **cocina**.
+- Se descuenta al **enviar** el pedido (no al cobrar). Un plato pedido en menú y a la carta sale del mismo stock.
+- **Nunca bloquea la venta:** el mozo ve "Quedan N" o "Sin stock" y decide. Puede quedar **negativo** (se vendió más de lo contado).
+  Para impedir la venta se usa **Agotado**.
+- **Carta pública:** con stock 0 el cliente ve **Agotado**; nunca ve cuántos quedan.
+- **Al anular:** la gaseosa vuelve siempre; un plato, solo si cocina aún no lo marcó Listo.
+- Técnico: `productos.stock` + `stock_fecha` (con fecha = vale solo ese día), función `ajustar_stock`, migración 0019.
+- Después (fase C): ingresos por compra, mermas, historial y alerta de stock bajo.

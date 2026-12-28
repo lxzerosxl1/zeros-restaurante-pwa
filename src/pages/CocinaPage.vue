@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { deshacerListo, listarCola, marcarListo, type PlatoCocina } from '@/services/cocina'
+import QuedanPocosDialog from '@/components/QuedanPocosDialog.vue'
 import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 
 /**
@@ -20,6 +21,7 @@ const error = ref('')
 const ocultos = ref<Set<string>>(new Set()) // marcados listo, esperando confirmación del servidor
 const ultimo = ref<PlatoCocina | null>(null)
 const avisoDeshacer = ref(false)
+const dialogQuedan = ref(false)
 
 // ---------- Sonido al llegar platos nuevos ----------
 const sonido = ref(localStorage.getItem('rj-cocina-sonido') !== 'no')
@@ -146,10 +148,13 @@ watch(platos, ps => {
           <span class="cocina__producto">{{ r.nombre }}</span>
         </VCard>
       </div>
-      <VBtn
-        class="cocina__sonido" :prepend-icon="sonido ? 'volume-2' : 'volume-x'" :color="sonido ? 'primary' : 'secondary'" variant="tonal"
-        @click="alternarSonido"
-      >{{ sonido ? 'Sonido activado' : 'Sin sonido' }}</VBtn>
+      <div class="cocina__botones">
+        <VBtn color="warning" variant="tonal" prepend-icon="package" @click="dialogQuedan = true">Quedan pocos</VBtn>
+        <VBtn
+          :prepend-icon="sonido ? 'volume-2' : 'volume-x'" :color="sonido ? 'primary' : 'secondary'" variant="tonal"
+          @click="alternarSonido"
+        >{{ sonido ? 'Sonido activado' : 'Sin sonido' }}</VBtn>
+      </div>
     </div>
 
     <ZAlert v-if="error" type="error" class="mb-4">{{ error }}</ZAlert>
@@ -193,6 +198,8 @@ watch(platos, ps => {
       <h5 class="text-h5 text-medium-emphasis">Sin pedidos pendientes</h5>
     </div>
 
+    <QuedanPocosDialog v-model="dialogQuedan" :negocio-id="negocioId" />
+
     <VSnackbar v-model="avisoDeshacer" :timeout="5000" color="success" location="bottom">
       Listo: {{ ultimo?.cantidad }}× {{ ultimo?.nombre }} ({{ ultimo?.destino }})
       <template #actions>
@@ -204,6 +211,7 @@ watch(platos, ps => {
 
 <style scoped>
 .cocina__cabecera { display: flex; align-items: center; gap: 16px; }
+.cocina__botones { display: flex; flex-direction: column; gap: 8px; }
 .cocina__resumen { flex: 1; min-inline-size: 0; display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .cocina__badge { display: flex; align-items: center; gap: 10px; min-block-size: 60px; padding: 8px 12px; }
 .cocina__total { font-size: 1.9rem; font-weight: 800; line-height: 1; }
@@ -213,7 +221,7 @@ watch(platos, ps => {
   .cocina__cabecera { flex-direction: column; align-items: stretch; }
   .cocina__resumen { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cocina__resumen:empty { display: none; }
-  .cocina__sonido { align-self: flex-end; }
+  .cocina__botones { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
 }
 .cocina__grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .cocina__plato { cursor: pointer; user-select: none; }

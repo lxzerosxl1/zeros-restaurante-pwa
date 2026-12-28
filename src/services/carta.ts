@@ -36,6 +36,12 @@ export interface Producto {
   menu_fecha: string | null
   /** Suma S/ 1 de descartable si es para llevar (false en bebidas). */
   lleva_descartable: boolean
+  /** false = no pasa por cocina: el mozo lo lleva directo (p. ej. gaseosas). */
+  prepara_cocina: boolean
+  /** Lo que queda (null = sin límite). No leerlo directo: usar stockDe(), que descarta el de días anteriores. */
+  stock: number | null
+  /** Con fecha: vale solo ese día (platos de cocina). null: continúa día a día (gaseosas). */
+  stock_fecha: string | null
   /** Carta pública: aparece en "Destacados". */
   destacado: boolean
   /** Precio de promoción (se muestra tachado el normal) y hasta qué fecha (null = sin fecha fin). */
@@ -49,6 +55,10 @@ export interface CategoriaInput {
   orden: number
 }
 
+/** Stock que vale hoy: null = sin límite. Negativo = se vendió más de lo contado. */
+export const stockDe = (p: Pick<Producto, 'stock' | 'stock_fecha'>): number | null =>
+  p.stock == null || (p.stock_fecha && p.stock_fecha !== hoyISO()) ? null : p.stock
+
 export interface ProductoInput {
   id?: string
   categoria_id: string | null
@@ -59,6 +69,7 @@ export interface ProductoInput {
   disponible: boolean
   tipo_menu: TipoMenu | null
   lleva_descartable: boolean
+  prepara_cocina: boolean
   destacado: boolean
   precio_promo: number | null
   promo_hasta: string | null
@@ -111,6 +122,11 @@ export async function cambiarDisponible(id: string, disponible: boolean): Promis
 
 /** Límite del bucket "productos" (migración 0002). */
 const MAX_FOTO = 2 * 1024 * 1024
+
+/** Indica cuánto queda (null = sin límite). Admin y caja: todo; cocina: solo sus platos. */
+export async function ajustarStock(id: string, stock: number | null): Promise<void> {
+  ok(await supabase.rpc('ajustar_stock', { p_producto: id, p_stock: stock }))
+}
 
 /** Sube la foto (ya comprimida a WebP, máx. 800 px) al bucket "productos" y devuelve su URL pública. */
 export async function subirImagenProducto(negocioId: string, file: File): Promise<string> {

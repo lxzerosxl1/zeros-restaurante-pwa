@@ -24,7 +24,7 @@ const confirmarBaja = ref(false)
 const datos = ref<ProductoInput>(vacio())
 
 function vacio(): ProductoInput {
-  return { categoria_id: props.categoriaInicial ?? null, nombre: '', descripcion: '', precio: 0, imagen_url: null, disponible: true, tipo_menu: null, lleva_descartable: true, destacado: false, precio_promo: null, promo_hasta: null }
+  return { categoria_id: props.categoriaInicial ?? null, nombre: '', descripcion: '', precio: 0, imagen_url: null, disponible: true, tipo_menu: null, lleva_descartable: true, prepara_cocina: true, destacado: false, precio_promo: null, promo_hasta: null }
 }
 
 const esNuevo = computed(() => !props.producto)
@@ -37,7 +37,7 @@ watch(open, abierto => {
     ? { id: props.producto.id, categoria_id: props.producto.categoria_id, nombre: props.producto.nombre,
         descripcion: props.producto.descripcion, precio: props.producto.precio,
         imagen_url: props.producto.imagen_url, disponible: props.producto.disponible,
-        tipo_menu: props.producto.tipo_menu, lleva_descartable: props.producto.lleva_descartable,
+        tipo_menu: props.producto.tipo_menu, lleva_descartable: props.producto.lleva_descartable, prepara_cocina: props.producto.prepara_cocina ?? true,
         destacado: props.producto.destacado, precio_promo: props.producto.precio_promo, promo_hasta: props.producto.promo_hasta }
     : vacio()
 })
@@ -128,6 +128,10 @@ async function darDeBaja() {
         </VCol>
         <VCol cols="12">
           <ZSwitch v-model="datos.disponible" label="Disponible hoy" color="success" hide-details />
+          <ZSwitch
+            v-model="datos.prepara_cocina" label="Se prepara en cocina" color="primary"
+            hint="Desactívalo en gaseosas y otros productos que el mozo lleva directo." persistent-hint class="mb-2"
+          />
           <ZSwitch v-model="datos.destacado" label="Destacado en la carta digital" color="warning" hide-details />
           <ZSwitch
             v-model="datos.lleva_descartable" label="Cobra descartable para llevar (S/ 1)" color="primary"
