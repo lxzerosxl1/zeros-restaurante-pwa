@@ -1,5 +1,8 @@
 # Fotos más livianas y guardadas en el celular
 
+> **Ya aplicado el 26/12/2026** (ver `AVANCES.md`). Se conserva como referencia: no volver a aplicar.
+> La caché del paso 4 quedó con una configuración mejorada en `vite.config.ts`.
+
 Aplica estos 4 cambios en el proyecto. Luego: `pnpm typecheck`, prueba subiendo una foto y haz push.
 
 ---

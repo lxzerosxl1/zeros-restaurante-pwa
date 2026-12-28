@@ -3,6 +3,9 @@
 Este proyecto usa **Zeros** (`@zeros/ui`), un framework propio sobre **Vue 3 + Vuetify 4 + TypeScript**.
 Sigue estas reglas al escribir código aquí.
 
+> **Para retomar el proyecto, lee primero [`docs/AVANCES.md`](docs/AVANCES.md)**: qué está hecho, qué falta comprobar y qué sigue.
+> Al cerrar cada avance, actualízalo.
+>
 > **Antes de crear o cambiar pantallas, lee [`docs/NEGOCIO.md`](docs/NEGOCIO.md)**: reglas del restaurante
 > (Menú = entrada + segundo, flujo del mozo en cards, pantalla de cocina de un solo toque).
 
