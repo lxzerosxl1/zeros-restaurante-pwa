@@ -18,6 +18,7 @@ import { ability } from '@/plugins/ability'
 import { cajaAbierta, type PedidoCaja } from '@/services/caja'
 import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
 import { listarClientesConocidos, type ClienteConocido } from '@/services/clientes'
+import CambiarMesaDialog from '@/components/CambiarMesaDialog.vue'
 
 /**
  * Toma de pedido del mozo. Abre con:
@@ -158,6 +159,16 @@ async function entregar(i: PedidoItem) {
   } catch (e) { avisar(msg(e, 'No se pudo actualizar'), 'error') }
 }
 
+// ---------- Cambiar de mesa (admin y mozo; solo a mesas libres) ----------
+const puedeCambiarMesa = computed<boolean>(() => ability.can({ action: 'manage', subject: 'Mesas' }))
+const dialogMesa = ref(false)
+async function mesaCambiada(nueva: Mesa) {
+  avisar(`Pedido pasado a la Mesa ${nueva.numero}`)
+  // La dirección pasa a ser la del pedido (ya no la de la mesa anterior); al cambiarla, la página se recarga sola
+  if (pedido.value && route.query.id !== pedido.value.id) await router.replace({ path: '/pedido', query: { id: pedido.value.id } })
+  else await cargarPedido()
+}
+
 async function pedirCuenta() {
   if (!mesa.value) return
   try {
@@ -263,6 +274,9 @@ async function enviar() {
             >Pedir cuenta</VBtn>
             <VChip v-else-if="mesa?.estado === 'por_cobrar'" color="info" size="small" label>Por cobrar</VChip>
             <VChip v-else-if="pedido?.estado === 'pagado'" color="success" size="small" label>Pagado</VChip>
+            <div v-if="puedeCambiarMesa && mesa && pedido && !['pagado', 'anulado'].includes(pedido.estado)">
+              <VBtn size="small" variant="text" prepend-icon="arrow-right-left" @click="dialogMesa = true">Cambiar de mesa</VBtn>
+            </div>
           </div>
         </template>
       </VCardItem>
@@ -396,6 +410,11 @@ async function enviar() {
       </VCardActions>
     </VCard>
   </VBottomSheet>
+
+  <CambiarMesaDialog
+    v-if="pedido && mesa" v-model="dialogMesa" :negocio-id="negocioId" :pedido-id="pedido.id" :mesa-actual="mesa"
+    @cambiada="mesaCambiada"
+  />
 
   <CobroDialog v-model="dialogCobro" :pedido="pedidoCaja" :negocio="negocio" :caja-abierta="hayCaja" @cambio="cargarPedido" @cobrado="m => avisar(`${soles(m)} cobrado`)" />
 

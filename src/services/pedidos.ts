@@ -131,3 +131,8 @@ export async function guardarEntrega(pedidoId: string, d: { direccion: string; t
 export async function marcarEntregado(itemId: string): Promise<void> {
   ok(await supabase.from('pedido_items').update({ estado: 'entregado' }).eq('id', itemId))
 }
+
+/** El cliente se cambió de sitio: el pedido pasa a otra mesa libre (0020). La anterior queda libre. */
+export async function cambiarMesa(pedidoId: string, mesaId: string): Promise<void> {
+  ok(await supabase.rpc('cambiar_mesa', { p_pedido: pedidoId, p_mesa: mesaId }))
+}

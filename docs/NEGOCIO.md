@@ -36,6 +36,8 @@ Si algo cambia en el negocio, se actualiza aquí primero.
   - El **nombre se autocompleta** con clientes que ya pidieron para llevar (últimos 6 meses) o tienen fiado; al elegirlo
     se llenan su último teléfono y dirección (editables).
   Ambos cobran descartable.
+- **Cambiar de mesa** (admin y mozo): si el cliente se cambia de sitio, el pedido pasa a una **mesa libre** con todo
+  (platos, cocina, lo listo). La anterior queda libre. No se unen mesas ocupadas. Función `cambiar_mesa` (0020).
 
 ## 4. Cocina
 - Cada producto se prepara y sale **listo para entregar**.
@@ -153,7 +155,7 @@ Si algo cambia en el negocio, se actualiza aquí primero.
 - **Mozo-cajero** (rol **Caja**, celular): entra a **Mesas**; toma pedidos de mesa, recojo y delivery; **cobra dentro del pedido**
   (botón "Cobrar") o desde la pantalla Caja si el cliente se acerca. Abre y cierra caja. Sin comprobante (ticket opcional, apagado).
 - **Cocina (2)** (rol **Cocina**, 1 PC/monitor): cola por llegada, 1 toque = Listo.
-- **Runner** (rol **Despacho**, 1 PC en la pasada): pantalla **Pasada** a pantalla completa:
+- **Runner** (rol **Despacho**, 1 PC en la pasada): pantalla **Pasada** (con el menú lateral, para ir a otras páginas):
   - **Salón:** plano grande (mesas con platos listos laten) + lista **"Para llevar ahora"** (el más antiguo primero; color por
     minutos desde que salió: verde < 2, amarillo 2–5, rojo > 5). ✓ por plato o **"Llevé todo"** por mesa. Tocar una mesa muestra su detalle.
   - **Delivery:** En cocina (avance x de y) → Listo para empacar (checklist) → **Con el repartidor** → Entregado.

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { useSession } from '@/composables/useSession'
 import { useCambiosEnVivo } from '@/composables/useCambiosEnVivo'
 import { listarElementos, listarMesasPlano, listarZonas, type ElementoSalon, type Mesa, type Zona } from '@/services/salon'
@@ -19,8 +18,7 @@ import EsqueletoTarjetas from '@/components/EsqueletoTarjetas.vue'
  *  - Recojo: En cocina → Listo para recoger → Entregado.
  * Un toque por acción, con 5 s para deshacer. Sonido cuando cocina termina un plato.
  */
-const router = useRouter()
-const { negocioActual, user, logout } = useSession()
+const { negocioActual, user } = useSession()
 const negocioId = computed<string>(() => negocioActual.value?.negocioId ?? '')
 
 const pedidos = ref<PedidoPasada[]>([])
@@ -213,10 +211,6 @@ const avisoListo = (p: PedidoPasada): string => {
 }
 const mapa = (d: string | null): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d ?? '')}`
 
-async function salir() {
-  await logout()
-  router.push('/login')
-}
 </script>
 
 <template>
@@ -245,7 +239,6 @@ async function salir() {
         </VTab>
       </VTabs>
       <VBtn :icon="sonido ? 'volume-2' : 'volume-x'" :color="sonido ? 'primary' : 'secondary'" variant="tonal" class="ms-2" :title="sonido ? 'Sonido activado' : 'Sin sonido'" @click="alternarSonido" />
-      <VBtn icon="log-out" variant="text" class="ms-1" title="Salir" @click="salir" />
     </header>
 
     <ZAlert v-if="error" type="error" class="ma-3" closable @click:close="error = ''">{{ error }}</ZAlert>
@@ -420,11 +413,11 @@ async function salir() {
 </template>
 
 <style scoped>
-.pasada { min-block-size: 100vh; background: rgb(var(--v-theme-background)); }
+/* Dentro del panel con menú lateral: el encabezado es una tarjeta (salir y usuario están en la barra del panel) */
 .pasada__header {
-  position: sticky; inset-block-start: 0; z-index: 10; display: flex; align-items: center; padding: 4px 12px;
-  background: rgb(var(--v-theme-surface)); border-block-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  display: flex; align-items: center; margin-block-end: 16px; padding: 4px 12px; border-radius: 12px;
+  background: rgb(var(--v-theme-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
-.pasada__lista { max-block-size: calc(100vh - 150px); overflow-y: auto; padding-inline-end: 4px; }
+.pasada__lista { max-block-size: calc(100vh - 240px); overflow-y: auto; padding-inline-end: 4px; }
 .lh-1 { line-height: 1.1; }
 </style>

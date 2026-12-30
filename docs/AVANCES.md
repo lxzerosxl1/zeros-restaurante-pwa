@@ -105,5 +105,5 @@ Antes de programar, preparar el plan y confirmarlo con Pablo.
 - **Dos PC (casa y trabajo):** `git pull` al empezar; commit y push al terminar.
 - Después del pull, `pnpm install` si cambió `package.json`. El `.env` y el `NPM_TOKEN` no viajan por git: cada PC tiene los suyos.
 - **Migraciones:** se ejecutan a mano en Supabase, en orden y **antes** de publicar el código que las usa.
-  La próxima es la `0020`.
+  La próxima es la `0021` (la `0020` es cambiar de mesa).
 - Al cerrar cada avance, actualizar este documento y, si cambia una regla, `NEGOCIO.md`.
